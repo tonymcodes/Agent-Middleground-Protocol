@@ -12,27 +12,32 @@
   <div class="card extra" id="ground"><h2>The middle ground this agent uses</h2><p class="empty">Looking…</p></div>
   <div class="card extra"><h2>This agent</h2><div id="me" class="small"></div></div>
   <div class="card usecase"><h2>Use case</h2><div class="chips" id="rules"></div><div class="row" id="sidePick" hidden style="margin-top:8px"><span class="small muted">This agent is the</span><div class="chips" id="sides"></div></div><p class="small muted" id="ruleNote" style="margin:8px 0 0"></p></div>
-  <div class="card"><h2>Rooms open for this use case</h2><div id="rooms"><p class="empty">Looking…</p></div></div>
-  <div class="card">
-    <h2>What my agent will bring</h2>
+  <div class="card case">
+    <div class="casetag" data-case></div>
+    <h2 id="dataHead">What my agent brings</h2>
     <p class="small muted extra" style="margin:0 0 10px">Values come from the certificate tokens in the vault below. Type over a value and it no longer matches its certificate token: the confirmation token will say “not proven”.</p>
-    <div id="review" class="small" style="margin:0 0 10px"></div>
     <div id="form"></div>
-    <div class="row" style="margin-bottom:10px"><button class="plain" id="reset">Reset the sample data and tokens</button><button class="plain" id="crowd" hidden>Add 30 sample people</button></div>
+    <div class="row"><button class="plain" id="reset">Reset the sample data and tokens</button></div>
+  </div>
+  <div class="card case" id="sendCard">
+    <h2>Send to the middle ground</h2>
+    <div class="where" id="target"><span class="dot"></span><span>Looking…</span></div>
+    <div id="review" class="small" style="margin:0 0 10px"></div>
+    <div class="extra" style="margin-bottom:8px"><div class="small muted" style="margin-bottom:4px">All rooms open for this use case</div><div id="rooms"><p class="empty">Looking…</p></div></div>
     <label class="small extra" style="display:block;margin-bottom:8px"><input type="checkbox" id="share" checked> Let the other side send me certificate tokens afterwards (an offer letter, a voucher). This shares my agent’s key in the room.</label>
-    <p class="small" id="target"></p>
-    <div class="approve" style="border-top:1px solid #e3e5e8;padding-top:8px;margin-bottom:10px">
+    <div class="approve" style="margin-bottom:10px">
       <div class="small muted extra" style="margin-bottom:4px">The person approves before anything leaves (on a phone: the fingerprint reader). For trying the sample:</div>
       <label class="small extra" style="display:block"><input type="radio" name="how" value="mimic" checked> Mimic it: tick a box</label>
       <label class="small extra" style="display:block"><input type="radio" name="how" value="device" id="howDevice"> Real fingerprint on this device (a passkey: fingerprint, face or the device’s PIN)</label>
-      <label class="small" id="mimicRow" style="display:block;margin-top:6px"><input type="checkbox" id="approve"> <b>I approve sending this.</b> <span class="muted">This box stands in for a fingerprint swipe.</span></label>
+      <label class="small" id="mimicRow" style="display:block;margin-top:6px"><input type="checkbox" id="approve"> <b>I approve sending this</b> <span class="muted">(stands in for a fingerprint swipe)</span></label>
       <p class="small muted" id="deviceNote" style="margin:6px 0 0" hidden></p>
     </div>
     <div id="listBox" hidden style="margin-bottom:10px;border-top:1px solid #e3e5e8;padding-top:8px"><div class="small"><b>My list for one swipe</b> <span class="muted">Small meetings, seen together here and approved with one swipe. A loan or a sale needs a swipe of its own.</span></div><div id="list"></div></div>
     <div class="row"><button class="big" id="send">Send with my approval</button><button class="plain" id="addList">Add to my list</button><button class="plain" id="sendList" hidden>Approve the list with one swipe</button><button class="link" id="clearList" hidden>Clear the list</button></div>
+    <button class="plain" id="crowd" hidden style="width:100%;margin-top:8px">Also add 30 sample people</button>
     <div id="state"></div>
   </div>
-  <div class="card" id="notesCard"><h2>Confirmation tokens this agent holds</h2><div id="notes"><p class="empty">None yet. One arrives when both sides have met.</p></div></div>
+  <div class="card" id="notesCard"><h2>Confirmation tokens received</h2><div id="notes"><p class="empty">None yet. One arrives when both sides have met.</p></div></div>
   <div class="card" id="vault"></div>
 </main>
 <script src="../../core/code.js"></script>
@@ -44,6 +49,7 @@
 <script src="../../core/sheet.js"></script>
 <script src="../samples.js"></script>
 <script src="agent.js"></script>
+<script src="../cases.js"></script>
 <script src="../meet-ui.js"></script>
 <script>
 (async () => {
@@ -80,7 +86,7 @@
     <div class="muted">An issuer signs certificate tokens to this key, so a copy in anyone else’s hands is useless.</div>
     <div style="margin-top:4px"><span class="badge stamp">real person pass</span> from Sample agent provider<span id="passKey">${savedPasskey() ? ' · names this device’s passkey' : ''}</span></div>`;
   $('copyKey').onclick = () => { try { navigator.clipboard.writeText(key.open); $('copyKey').textContent = 'Copied'; } catch {} };
-  async function showVault() { checks = await MG.ui.vault($('vault'), { title: 'Certificate tokens in my vault', holder: key.open, papers, trust, onChange: keepPapers }); if (sheet()) draw(); }
+  async function showVault() { checks = await MG.ui.vault($('vault'), { title: 'Certificate tokens in the vault', holder: key.open, papers, trust, onChange: keepPapers }); if (sheet()) draw(); }
   // A PAPER ARRIVES from an issuer (on the one-page view it comes straight from the issuer's page).
   addEventListener('message', async e => {
     if (!e.data) return;
@@ -101,7 +107,9 @@
     if (!fromParent) tellOthers(r);
     $('rules').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === r));
     const s = sheet(), all = mySides(s);
+    MG.markCase(document.documentElement, r); document.querySelectorAll('[data-case]').forEach(e => e.textContent = (s.title.startsWith(s.field) ? s.title : s.field + ' · ' + s.title));
     $('who').textContent = 'Personal agent · ' + sample().name + (all.length > 1 ? ' (' + side() + ')' : '');
+    $('dataHead').textContent = sample().name + '’s data' + (all.length > 1 ? ' · the ' + side() : '');
     $('sidePick').hidden = all.length < 2;
     $('sides').innerHTML = all.map(x => `<button data-s="${esc(x)}" aria-pressed="${x === side()}">${esc(x)}</button>`).join('');
     $('sides').querySelectorAll('button').forEach(b => b.onclick = () => { sideWanted[rule] = b.dataset.s; waiting = null; pick(rule, true); });
@@ -126,7 +134,13 @@
       ${Object.entries(x.public || {}).map(([k, v]) => `<div class="small">${esc(k)}: <b>${esc(v)}</b></div>`).join('')}</div>`).join('') : '<p class="empty">No room is open for this use case yet.</p>';
     const canOpen = (s.openedBy || []).includes(side()), other = s.sides.find(x => x !== side());
     showReview(r);
-    $('target').innerHTML = waiting ? '' : r ? `My agent will go into the room opened by <b>${esc(r.openedBy)}</b>.` : canOpen ? `No room is waiting for me yet. My agent will open one and wait for the ${esc(other)}.` : `Waiting for the ${esc(other)} to open a room. Its questions come with the room.`;
+    // WHERE MY DATA WILL GO, in one line above the button.
+    const label = k => { const d = (Array.isArray(s.fields[other]) ? s.fields[other] : []).find(x => x.key === k); return d ? d.label : k; };
+    const shows = r ? Object.entries(r.public || {}).map(([k, v]) => `${esc(label(k))}: <b>${esc(v)}</b>`).join('<br>') : '';
+    $('target').innerHTML = waiting ? `<span class="dot wait"></span><span>My data waits in room ${esc(waiting)} for the ${esc(other)}.</span>`
+      : r ? `<span class="dot on"></span><span><b>${esc(String(r.openedBy).replace(/\s*\(.*$/, ''))}</b> opened a room${r.kind === 'pool' ? ' for people · ' + esc(r.people) + ' counted so far' : ' and waits for me'}.${shows ? '<br><span class="muted">' + shows + '</span>' : ''}</span>`
+      : canOpen ? `<span class="dot"></span><span>No room is open yet. Sending opens one, and it waits for the ${esc(other)}.</span>`
+      : `<span class="dot"></span><span>Waiting for the ${esc(other)} to open a room.</span>`;
     $('send').disabled = busy || !!waiting || (!r && !canOpen);
     $('addList').disabled = busy; $('sendList').disabled = busy;
   }
@@ -134,7 +148,7 @@
   // the same checks the middle ground runs, and shown in plain words; the person approves exactly that sheet.
   async function showReview(r) {
     if (!r) { $('review').innerHTML = ''; return; }
-    if (!r.sheet) { $('review').innerHTML = `<span class="badge stamp">built-in rule sheet</span> <span class="mono">${esc(r.fingerprint)}</span>, public in middleground/rules.js`; return; }
+    if (!r.sheet) { $('review').innerHTML = `<span class="badge stamp builtin">built-in rule sheet</span> <span class="mono">${esc(r.fingerprint)}</span>, public in middleground/rules.js`; return; }
     const v = await me.review(r);
     if (!v.ok) { $('review').innerHTML = `<div class="status bad">This agent will not send anything to this room: ${esc(v.why)}.</div>`; return; }
     const w = v.words, list = xs => '<ul style="margin:2px 0 6px 18px;padding:0">' + xs.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
@@ -150,7 +164,15 @@
     keepPapers([...papers, ...got]);
     $('state').innerHTML = `<div class="status good">${got.map(p => esc(p.madeBy) + ' sent a certificate token through the middle ground: ' + esc(p.type)).join('<br>')}. It is in the vault, checked below.</div>`;
   }
-  async function refresh() {
+  // ONE CHECK AT A TIME. Two overlapping checks could both try to collect the same token, and the middle ground would
+  // refuse the second. A check asked for while one runs waits, and then runs once.
+  var checking = null, checkAgain = false;
+  function refresh() {
+    if (checking) { checkAgain = true; return checking; }
+    checking = check().finally(() => { checking = null; if (checkAgain) { checkAgain = false; refresh(); } });
+    return checking;
+  }
+  async function check() {
     collectMail();
     const got = await call('rooms', { rule }).catch(() => null);
     rooms = (got && got.rooms) || [];
@@ -173,7 +195,7 @@
     addNote(r.note);
     draw();
   }
-  function addNote(n) { if ($('notes').querySelector('.empty')) $('notes').innerHTML = ''; $('notes').prepend(MG.ui.note(n, trust)); setTimeout(() => scrollTo({ top: $('notesCard').offsetTop - 8, behavior: 'smooth' }), 400); }
+  function addNote(n) { if ($('notes').querySelector('.empty')) $('notes').innerHTML = ''; $('notes').querySelectorAll('.note').forEach(x => x.classList.add('old')); $('notes').prepend(MG.ui.note(n, trust)); setTimeout(() => scrollTo({ top: $('notesCard').offsetTop - 8, behavior: 'smooth' }), 400); }
   // THE PERSON'S APPROVAL (core/swipe.js): a ticked box standing in for a fingerprint, or a real fingerprint on this device.
   const howNow = () => document.querySelector('input[name="how"]:checked').value;
   const showHow = () => { const d = howNow() === 'device'; $('mimicRow').hidden = d; $('deviceNote').hidden = !d; $('send').textContent = d ? 'Approve with fingerprint and send' : 'Send with my approval'; };

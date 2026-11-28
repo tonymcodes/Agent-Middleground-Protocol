@@ -19,7 +19,8 @@
     </ol>
     <p class="small muted" style="margin:8px 0 0">Here the registry is the <b>Sample Business Registry</b>, test only: its secret key is public in <a href="../samples.js">samples.js</a>, so this page can play it.</p>
   </div>
-  <div class="card">
+  <div class="card case only-try"><div class="casetag" data-case></div><h2>Certificate tokens for this use case</h2><div id="toks"><p class="empty">Waiting for the agents on this page…</p></div></div>
+  <div class="card only-alone">
     <h2>Issue a certificate token</h2>
     <div class="chips" id="rules" style="margin-bottom:10px"></div>
     <label class="f"><span>Token</span><select id="kind"></select></label>
@@ -33,7 +34,7 @@
     <button class="big" id="sign">Sign and send</button>
     <div id="state"></div>
   </div>
-  <div class="card">
+  <div class="card only-alone">
     <h2>Try a fake token</h2>
     <p class="small muted" style="margin:0 0 8px">Each one goes to the same agent, for the same field, in place of the real token. The agent’s vault shows why it fails, and so does the other side’s note after a meeting. “Reset the sample data and tokens” on the agent brings the real one back.</p>
     <div id="fakes"></div>
@@ -46,6 +47,7 @@
 <script src="../../core/link.js"></script>
 <script src="../../core/paper.js"></script>
 <script src="../samples.js"></script>
+<script src="../cases.js"></script>
 <script src="../meet-ui.js"></script>
 <script>
 (async () => {
@@ -97,9 +99,11 @@
     if (!rules.some(x => x.id === r)) return;
     rule = r; store.set('rule', r);
     if (!fromParent) tellOthers(r);
+    const sh = rules.find(x => x.id === r); MG.markCase(document.documentElement, r); document.querySelectorAll('[data-case]').forEach(e => e.textContent = sh.title.startsWith(sh.field) ? sh.title : sh.field + ' · ' + sh.title);
     $('rules').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === r));
     $('kind').innerHTML = kinds().map((k, n) => `<option value="${n}">${esc(k.blank ? k.label : k.label + ' · from ' + k.issuer + ' · to the ' + k.side)}</option>`).join('');
     fillPaper();
+    $('toks').innerHTML = ''; drawToks();
   }
   // SEND. On the one-page view the paper goes straight to the agent's page. On its own, it is copied, like an email to paste.
   function deliver(p, what) {
@@ -140,11 +144,45 @@
     const b = await base(); if (!b.holder) { $('state').innerHTML = '<div class="status bad">Say who it is issued to.</div>'; return; }
     const f = FAKES[btn.dataset.fake]; deliver(await f.make(b), f.what);
   });
+  // ON THE ONE-PAGE VIEW: one card per certificate token this use case uses, each going to the agent on this page that
+  // holds it. Sign it again (with a new value, if typed), or send one of the fakes in its place.
+  const people = () => sheet().sides.filter(s => sheet().who[s] === 'person');
+  const agentFor = k => sheet().who[k.side] === 'business' ? 'business' : people().indexOf(k.side) === 1 ? 'person2' : 'person';
+  const fakeOpen = new Set();   // token cards whose "send a fake" row is open
+  function drawToks() {
+    if (!sheet()) return;
+    const typed = {}; $('toks').querySelectorAll('[data-v]').forEach(i => typed[i.dataset.v] = i.value);
+    const list = kinds().filter(k => !k.blank);
+    $('toks').innerHTML = list.map((k, n) => {
+      const a = agents[agentFor(k)], id = k.side + '|' + k.field;
+      return `<div class="tok" data-n="${n}"><div class="who"><b>${esc(k.issuer)}</b><span>to ${esc(a ? a.name : 'the ' + k.side)}</span></div>
+        <div class="what">${esc(k.label)}</div>
+        <div class="row" style="margin-top:0"><input type="text" data-v="${esc(id)}" value="${esc(id in typed ? typed[id] : k.value)}"><button ${n ? '' : 'id="resign"'} data-sign="${n}" ${a ? '' : 'disabled'}>Sign and send</button></div>
+        <button class="link" data-showfake="${n}"${fakeOpen.has(id) ? ' hidden' : ''}>Send a fake instead</button>
+        <div class="row"${fakeOpen.has(id) ? '' : ' hidden'} data-fakerow="${n}"><select data-fk="${n}"><option value="">Or a fake…</option>${FAKES.map((f, i) => `<option value="${i}">${esc(f.title)}</option>`).join('')}</select><button class="plain" data-fake2="${n}" ${a ? '' : 'disabled'}>Send fake</button></div>
+        <div class="small" data-msg="${n}"></div></div>`;
+    }).join('') || '<p class="empty">This use case uses no certificate tokens.</p>';
+    const base2 = (k, n) => { const a = agents[agentFor(k)]; return { name: k.issuer, field: k.field, value: $('toks').querySelector(`[data-n="${n}"] [data-v]`).value, holder: a.who === 'business' ? a.name : a.key, days: 365 }; };
+    $('toks').querySelectorAll('[data-showfake]').forEach(b => b.onclick = () => { const n = b.dataset.showfake, k = list[n]; fakeOpen.add(k.side + '|' + k.field); b.hidden = true; $('toks').querySelector(`[data-fakerow="${n}"]`).hidden = false; });
+    const say = (n, html) => { $('toks').querySelector(`[data-msg="${n}"]`).innerHTML = html; };
+    $('toks').querySelectorAll('[data-sign]').forEach(btn => btn.onclick = async () => {
+      const n = +btn.dataset.sign, k = list[n], b = base2(k, n);
+      const p = await (await MG.sampleIssuer(b.name, store, true)).forField(b.field, b.value, b.holder, b.days);
+      parent.postMessage({ amp: 'paper', to: agentFor(k), paper: p }, '*');
+      say(n, `<div class="status good">Signed and sent to ${esc(agents[agentFor(k)].name)}. It is in their vault now.</div>`);
+    });
+    $('toks').querySelectorAll('[data-fake2]').forEach(btn => btn.onclick = async () => {
+      const n = +btn.dataset.fake2, k = list[n], f = FAKES[$('toks').querySelector(`[data-fk="${n}"]`).value];
+      if (!f) { say(n, '<div class="status bad">Pick a fake first.</div>'); return; }
+      parent.postMessage({ amp: 'paper', to: agentFor(k), paper: await f.make(base2(k, n)) }, '*');
+      say(n, `<div class="status wait">Fake sent to ${esc(agents[agentFor(k)].name)}. Their vault shows why it fails: ${esc(f.expect.toLowerCase())}</div>`);
+    });
+  }
   $('kind').onchange = () => { delete $('to').dataset.chosen; fillPaper(); };
   $('field').onchange = () => { const k = kind(); if (k.blank) $('value').value = (MG.samples[rule] && MG.samples[rule][k.side] && MG.samples[rule][k.side].data[$('field').value]) || ''; };
   $('to').onchange = () => { $('to').dataset.chosen = '1'; $('toKey').hidden = $('to').value !== 'other'; };
   // The agents on the one-page view say who they are.
-  addEventListener('message', e => { if (e.data && e.data.amp === 'agent') { agents[e.data.who] = e.data; if (rules.length) drawTo(); } });
+  addEventListener('message', e => { if (e.data && e.data.amp === 'agent') { const was = JSON.stringify(agents[e.data.who] || null); agents[e.data.who] = e.data; if (rules.length) { drawTo(); if (was !== JSON.stringify(e.data)) drawToks(); } } });
   if (parent !== window) parent.postMessage({ amp: 'hello' }, '*');
   async function start() {
     const s = await MG.ui.status(addr), got = s ? await call('rules', {}).catch(() => null) : null;

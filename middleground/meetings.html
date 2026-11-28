@@ -10,29 +10,51 @@
 <main>
   <div class="bar"><h1 id="name">Agent Middleground</h1><p>The neutral room. It runs public code, keeps data in memory only while a room waits, and wipes it when the confirmation tokens are written. <a href="index.html">Its full page</a></p></div>
   <div class="card extra" id="me"><h2>Who this is</h2><p class="empty">Looking…</p></div>
-  <div class="card"><h2>Rooms right now</h2><div id="rooms"></div><p class="small muted" style="margin:8px 0 0">This list shows what is held, never a value. A pair room is wiped when both sides have met. A pool room keeps counts only.</p></div>
-  <div class="card"><h2>So far</h2><div id="counts"></div></div>
-  <div class="card"><h2>What it did last</h2><div id="recent"></div></div>
+  <div class="card"><h2>Holding now</h2><div id="hold"></div><div id="rooms"></div></div>
+  <div class="card"><h2>What it did</h2><ul class="log" id="recent"></ul></div>
+  <div class="card"><h2>So far</h2><div class="stats" id="counts"></div></div>
   <div class="card extra"><h2>Rule sheets it runs</h2><div id="rules"></div><p class="small muted" style="margin:8px 0 0">The built-in rule sheets are public, in <a href="rules.js">middleground/rules.js</a>; a business may bring one of its own (core/sheet.js). Each confirmation token names the fingerprint of the sheet that wrote it.</p></div>
 </main>
+<script src="../starters/cases.js"></script>
 <script>
-// Inside the one-page view (try/index.html), only the rooms and what the middle ground did are shown.
+// Inside the one-page view (try/index.html), only what the middle ground holds and does is shown.
 try { if (parent !== window && /\/try\/(index\.html)?$/.test(parent.location.pathname)) document.documentElement.classList.add('in-try'); } catch {}
 (() => {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const base = (new URLSearchParams(location.search).get('mg') || '').replace(/\/$/, ''), api = p => (base ? base + '/api/' : 'api/') + p, $ = id => document.getElementById(id);
   const left = until => { const m = Math.max(0, Math.round((new Date(until) - Date.now()) / 60000)); return m >= 120 ? Math.round(m / 60) + ' h' : m + ' min'; };
-  fetch(api('rules')).then(r => r.json()).then(g => { $('rules').innerHTML = '<table class="t"><tr><th>Use case</th><th>Room</th><th>Fingerprint</th></tr>' + g.rules.map(r => `<tr><td>${esc(r.title)}</td><td>${esc(r.kind)}</td><td class="mono">${esc(r.fingerprint || "brought with each room")}</td></tr>`).join('') + '</table>'; }).catch(() => {});
+  // Each room and each line of the log carries its use case's colour (starters/cases.js); the log names a use case by title.
+  let byTitle = {}, byId = {};
+  const caseOf = what => { const t = (String(what).match(/"([^"]+)"/) || [])[1]; return t && byTitle[t]; };
+  fetch(api('rules')).then(r => r.json()).then(g => { for (const r of g.rules) { byTitle[r.title] = r.id; byId[r.id] = r; } $('rules').innerHTML = '<table class="t"><tr><th>Use case</th><th>Room</th><th>Fingerprint</th></tr>' + g.rules.map(r => `<tr><td>${esc(r.title)}</td><td>${esc(r.kind)}</td><td class="mono">${esc(r.fingerprint || "brought with each room")}</td></tr>`).join('') + '</table>'; }).catch(() => {});
+  // On the one-page view, that page already reads the status and passes it here, so the middle ground is asked once.
+  const inTry = document.documentElement.classList.contains('in-try');
+  if (inTry) addEventListener('message', e => { if (e.data && e.data.amp === 'status' && e.data.status) draw(e.data.status); });
   async function tick() {
-    let s; try { s = await (await fetch(api('status'))).json(); } catch { $('me').innerHTML = '<h2>Who this is</h2><p class="empty">Not reachable.</p>'; return; }
+    let s; try { s = await (await fetch(api('status'))).json(); } catch { $('hold').innerHTML = '<p class="empty">Not reachable.</p>'; return; }
+    draw(s);
+  }
+  function draw(s) {
     $('name').textContent = 'Agent Middleground · ' + s.name;
     $('me').innerHTML = `<h2>Who this is</h2><table class="t"><tr><td>Address</td><td class="mono">${esc(s.address)}</td></tr><tr><td>Code fingerprint</td><td class="mono">${esc(s.running.codeFingerprint.slice(0, 16))}…</td></tr><tr><td>Key id</td><td class="mono">${esc(s.keyId)}</td></tr><tr><td>Writes files</td><td>${s.running.placesThatWriteAFile ? 'yes' : 'no place in the code'}</td></tr><tr><td>Calls other servers</td><td>${s.running.placesThatCallAnotherServer ? 'yes' : 'no place in the code'}</td></tr></table>`;
-    $('rooms').innerHTML = s.meetings.length ? '<table class="t"><tr><th>Room</th><th>State</th><th>Held inside</th><th>Left</th></tr>' + s.meetings.map(m => `<tr><td><b>${esc(m.title)}</b><div class="mono">${esc(m.room)}</div></td><td>${esc(m.state)}</td><td>${esc(m.inside.join('; '))}</td><td>${left(m.until)}</td></tr>`).join('') + '</table>' : '<p class="empty">No room is open.</p>';
+    // WHAT IT HOLDS: which rooms are open and what kind of thing is inside each. Never a value.
+    const n = s.meetings.length, cap = t => t ? t[0].toUpperCase() + t.slice(1) : '';
+    $('hold').innerHTML = n ? `<div class="hold"><span class="lock">🔒</span><div><b>${n + (n > 1 ? ' rooms open' : ' room open')}</b><span class="muted">Data is held in memory, never shown to anyone, until the other side comes.</span></div></div>`
+      : `<div class="hold empty-room"><span class="lock">✓</span><div><b>Empty</b><span class="muted">No room is open, so it holds no data.</span></div></div>`;
+    // Each room as two places: the side that is in, and the side it waits for.
+    $('rooms').innerHTML = s.meetings.map(m => {
+      const met = /^met/.test(m.state), pool = m.kind === 'pool', waitFor = (m.state.match(/^waiting for the (.+)$/) || [])[1];
+      const slots = pool ? `<span class="slot in">The office’s fields</span><span class="slot in">${esc(m.state)}</span>`
+        : met ? `<span class="slot in">Both sides’ data</span><span class="slot sign">Signing a token for each</span>`
+        : `<span class="slot in">${esc(cap(m.inside[0].replace(/, in memory until.*$/, '')))}</span><span class="slot wait">The ${esc(waitFor || 'other side')}: not here yet</span>`;
+      return `<div class="groom${met ? ' met' : ''}${pool ? ' pool' : ''}" style="--case:${MG.caseColor(m.rule)}"><i class="case">${esc((byId[m.rule] || {}).field || 'Use case')}</i><b>${esc(m.title)}</b><div class="slots">${slots}</div>
+        <div class="small muted">Room ${esc(m.room)} · closes in ${left(m.until)}</div></div>`;
+    }).join('');
     const c = s.counts;
-    $('counts').innerHTML = `<table class="t"><tr><td>Rooms opened</td><td>${c.roomsOpened || 0}</td></tr><tr><td>Confirmation tokens written and signed</td><td>${c.notesWritten || 0}</td></tr><tr><td>Values looked at in rooms, then dropped</td><td>${c.valuesDropped}</td></tr><tr><td>Visitors refused</td><td>${c.refused}</td></tr></table>`;
-    $('recent').innerHTML = s.recent.length ? '<table class="t">' + s.recent.slice(0, 8).map(r => `<tr><td class="small muted">${esc(new Date(r.at).toLocaleTimeString())}</td><td>${esc(r.what)}</td></tr>`).join('') + '</table>' : '<p class="empty">Nothing yet.</p>';
+    $('counts').innerHTML = `<div><b>${c.roomsOpened || 0}</b>rooms opened</div><div><b>${c.notesWritten || 0}</b>confirmation tokens signed</div><div><b>${c.valuesDropped}</b>values checked, then wiped</div><div><b>${c.refused}</b>visitors refused</div>`;
+    $('recent').innerHTML = s.recent.length ? s.recent.slice(0, 8).map(r => `<li${caseOf(r.what) ? ` style="--case:${MG.caseColor(caseOf(r.what))}"` : ''}><time>${esc(new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</time><span>${esc(r.what)}</span></li>`).join('') : '<li class="empty">Nothing yet.</li>';
   }
-  tick(); setInterval(tick, 1500);
+  tick(); if (!inTry) setInterval(tick, 1500);
 })();
 </script>
 </body>

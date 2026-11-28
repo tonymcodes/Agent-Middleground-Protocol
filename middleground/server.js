@@ -90,8 +90,16 @@ MG.codeMark = 'code ' + codeFingerprint.slice(0, 16) + (running.origin.version ?
 MG.approved = [...((MG.host && MG.host.alsoAccepted) || [])];
 Promise.all(Object.keys(MG.starters).map(s => MG.codeOf(s, f => code[f].toString()))).then(lines => MG.approved.push(...lines));
 
-// A live look at the folder, made again on every status request: what is on the disk now, beside what was loaded at start.
+// A live look at the folder: what is on the disk now, beside what was loaded at start. It reads every file, so it is made
+// again at most every 5 seconds; many pages watching the status at once then stay quick.
+let folderSeen = { at: 0, look: null };
+setImmediate(folderNow);   // the first look is made at start, so the first status request is quick too
 function folderNow() {
+  if (Date.now() - folderSeen.at < 5000) return folderSeen.look;
+  folderSeen = { at: Date.now(), look: folderLook() };
+  return folderSeen.look;
+}
+function folderLook() {
   const now = folder('');
   return {
     closed: CLOSED.filter(c => fs.existsSync(path.join(ROOT, c))),

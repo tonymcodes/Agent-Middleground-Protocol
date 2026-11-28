@@ -12,7 +12,32 @@
   // Inside the one-page view (try/index.html), the use case is picked once, in the bar above all four columns, so this
   // page hides its own use-case buttons. Opened alone, the page keeps them.
   try { if (root.parent !== root && /\/try\/(index\.html)?$/.test(root.parent.location.pathname)) document.documentElement.classList.add('in-try'); } catch {}
-  const status = async addr => { try { const c = new AbortController(); setTimeout(() => c.abort(), 5000); const r = await fetch(addr.replace(/\/$/, '') + '/api/status', { signal: c.signal }); const s = await r.json(); return s && s.running ? s : null; } catch { return null; } };
+  // "YOUR TURN". The one-page view watches the middle ground and points at the one button to press next, in whichever
+  // column it is: { amp: 'nudge', id } marks that button, { amp: 'nudge' } clears it.
+  // The page is redrawn often, so the mark is sent again on every check; it scrolls into view only when it moves.
+  let nudged = '';
+  root.addEventListener('message', e => {
+    if (!e.data || e.data.amp !== 'nudge') return;
+    const el = e.data.id && document.getElementById(e.data.id);
+    document.querySelectorAll('.nudge').forEach(x => { if (x !== el) x.classList.remove('nudge'); });
+    if (!el || el.offsetParent === null) { nudged = ''; return; }
+    el.classList.add('nudge');
+    if (nudged === e.data.id) return;
+    nudged = e.data.id;
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) root.scrollTo({ top: Math.max(0, scrollY + r.top - innerHeight / 2), behavior: 'smooth' });
+  });
+  // A STEP BUTTON on the one-page view presses a button here, so the viewer sees it happen on this screen:
+  // { amp: 'press', id, approve } scrolls to the button, ticks "I approve" first if asked, then presses it.
+  root.addEventListener('message', e => {
+    if (!e.data || e.data.amp !== 'press') return;
+    const el = document.getElementById(e.data.id), ok = document.getElementById('approve');
+    if (!el || el.disabled || el.offsetParent === null) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (e.data.approve && ok && ok.offsetParent !== null) ok.checked = true;
+    setTimeout(() => el.click(), e.data.approve ? 700 : 300);
+  });
+  const status = async addr => { try { const c = new AbortController(); setTimeout(() => c.abort(), 10000); const r = await fetch(addr.replace(/\/$/, '') + '/api/status', { signal: c.signal }); const s = await r.json(); return s && s.running ? s : null; } catch { return null; } };
 
   // FINDING THE MIDDLE GROUND. With the starter code, the two sides find the middle ground that is running, with nothing
   // to set up. In order:
@@ -101,7 +126,7 @@
   function form(el, defs, values, side, proof) {
     const badge = d => {
       const v = values[d.key] == null ? '' : values[d.key];
-      return proof(d.key, v) + (side === 'business' ? (d.public ? ' <span class="badge own">public</span>' : ' <span class="badge private">private: seen in the room only</span>') : '');
+      return proof(d.key, v) + (side === 'business' ? (d.public ? ' <span class="badge own" title="May appear in the person’s confirmation token">public</span>' : ' <span class="badge private" title="Seen in the room only; it never leaves">private</span>') : '');
     };
     const sig = JSON.stringify(defs.map(d => [d.key, d.type, d.options])) + JSON.stringify(values);
     if (el.dataset.sig !== sig || !el.querySelector('[data-k]')) {
@@ -124,7 +149,7 @@
     const ok = same.find(x => x.c && x.c.good && x.c.confirmed);
     if (ok) return `<span class="badge stamp">signed by ${esc(ok.p.madeBy)}</span>`;
     if (same.length) { const c = same[0].c || {}; return `<span class="badge bad">token fails: ${esc(c.good ? c.how : c.why)}</span>`; }
-    return '<span class="badge edited">edited: differs from its certificate token</span>';
+    return '<span class="badge edited">edited: no longer matches its token</span>';
   }
 
   // THE VAULT: the certificate tokens this side holds. Each one is checked here, the same way the middle ground checks it.
@@ -137,16 +162,16 @@
     const ids = await Promise.all(papers.map(async p => { const k = p.keyNote ? p.keyNote.key : p.issuerKey; return k ? MG.stamp.keyId(String(k)) : ''; }));
     const status = c => !c ? '' : c.good && c.confirmed ? `<span class="badge stamp">signature good · ${esc(c.how)}</span>` : c.good ? `<span class="badge edited">signed, but ${esc(c.how)}</span>` : `<span class="badge bad">fails: ${esc(c.why)}</span>`;
     const open = el.querySelector('details[data-paste]') && el.querySelector('details[data-paste]').open;
-    el.innerHTML = `<h2>${esc(opts.title || 'Certificate tokens this agent holds')}</h2>
-      <p class="small muted" style="margin:0 0 8px">Signed by whoever issued them, and checked here exactly as the middle ground will check them. To check an issuer by hand, compare its key id with the one it publishes on its own website.</p>
+    el.innerHTML = `<h2>${esc(opts.title || 'Certificate tokens this agent holds')}<span class="count">${papers.length}</span></h2>
+      <p class="small muted extra" style="margin:0 0 8px">Signed by whoever issued them, and checked here exactly as the middle ground will check them. To check an issuer by hand, compare its key id with the one it publishes on its own website.</p>
       ${papers.map((p, n) => `<div class="paper"><div class="row" style="justify-content:space-between"><b>${esc(p.type)}</b><span class="small muted">${esc(p.madeBy)}</span></div>
         <div class="small mono">${esc(p.facts && 'value' in p.facts ? p.facts.value : JSON.stringify(p.facts))}</div>
         <div>${status(checks[n])}</div>
-        <div class="small muted">issuer key id <span class="mono">${esc(ids[n] || 'none')}</span>${p.keyNote && p.keyNote.web ? ' · ' + esc(p.keyNote.web) : ''}${p.keyNote ? ' · key note from ' + esc(p.keyNote.madeBy) : ' · no key note'}</div>
+        <div class="small muted extra">issuer key id <span class="mono">${esc(ids[n] || 'none')}</span>${p.keyNote && p.keyNote.web ? ' · ' + esc(p.keyNote.web) : ''}${p.keyNote ? ' · key note from ' + esc(p.keyNote.madeBy) : ' · no key note'}</div>
         <div class="row small"><button class="link" data-edit="${n}">Look inside</button><button class="link" data-copy="${n}">Copy</button><button class="link" data-del="${n}">Remove</button></div>
         <div data-box="${n}" hidden><textarea class="mono" data-json="${n}" style="min-height:180px">${esc(JSON.stringify(p, null, 2))}</textarea>
         <div class="row"><button class="plain" data-save="${n}">Save my change</button><span class="small muted">Changing any word breaks the issuer’s signature.</span></div></div></div>`).join('') || '<p class="empty">No certificate tokens yet.</p>'}
-      <details data-paste ${open ? 'open' : ''}><summary class="small">Paste a certificate token an issuer sent</summary><textarea class="mono" data-in placeholder="Paste the token here"></textarea><div class="row"><button class="plain" data-add>Add to the vault</button><span class="small" data-msg></span></div></details>`;
+      <details data-paste class="extra" ${open ? 'open' : ''}><summary class="small">Paste a certificate token an issuer sent</summary><textarea class="mono" data-in placeholder="Paste the token here"></textarea><div class="row"><button class="plain" data-add>Add to the vault</button><span class="small" data-msg></span></div></details>`;
     const set = list => { opts.onChange(list); };
     el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const x = el.querySelector(`[data-box="${b.dataset.edit}"]`); x.hidden = !x.hidden; });
     el.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { try { navigator.clipboard.writeText(JSON.stringify(papers[b.dataset.copy])); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } });
@@ -161,21 +186,25 @@
   function note(t, trust) {
     const div = document.createElement('div');
     div.className = 'note' + (t.for === 'business' ? ' business' : '');
+    if (MG.markCase) MG.markCase(div, t.rules && t.rules.sheet);   // the use case's colour band (starters/cases.js)
     const cls = a => a === 'yes' ? 'yes' : a === 'no' ? 'no' : a === 'not proven' ? 'np' : '';
     const other = Object.entries(t.sides || {}).filter(([s]) => s !== t.for).map(([, v]) => v).join(', ');
     const counts = t.counts ? Object.entries(t.counts).map(([g, rows]) => `<section><h3>${esc(g)} <code>counts</code></h3><ul>${Object.entries(rows).map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('') || '<li><span>none yet</span></li>'}</ul></section>`).join('') : '';
-    div.innerHTML = `<header>Confirmation token for the ${t.for === 'business' ? 'business agent' : esc(t.for) + '’s agent'}<span>${esc(new Date(t.made).toLocaleTimeString())}</span></header>
-      <section><h3>Room and rules <code>room · rules</code></h3><p>${esc(t.rules && t.rules.title)} · rule sheet ${esc(t.rules && t.rules.fingerprint)}<br>with ${esc(other)}</p></section>
-      <section><h3>The other side showed <code>otherSideShowed</code></h3><ul>${(t.otherSideShowed || []).map(s => `<li><span>${esc(s.what)}</span><span class="muted">${esc(s.proof)}</span></li>`).join('')}</ul></section>
+    // On top: which use case, then what was confirmed and the outcome. The rest (the room, what the other side showed, the
+    // limits and the signature) is one press away on the one-page view, and always shown when the page is opened alone.
+    div.innerHTML = `<header><i class="case">${esc(t.rules && t.rules.title)}</i><span class="t">Confirmation token <span class="muted" style="font-weight:400">for ${t.for === 'business' ? 'the business' : 'the ' + esc(t.for)}</span></span><span>${esc(new Date(t.made).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</span></header>
+      <div class="more"><section><h3>Room and rules <code>room · rules</code></h3><p>${esc(t.rules && t.rules.title)} · rule sheet ${esc(t.rules && t.rules.fingerprint)}<br>with ${esc(other)}</p></section>
+      <section><h3>The other side showed <code>otherSideShowed</code></h3><ul>${(t.otherSideShowed || []).map(s => `<li><span>${esc(s.what)}</span><span class="muted">${esc(s.proof)}</span></li>`).join('')}</ul></section></div>
       <section><h3>Confirmed for you <code>confirmed</code></h3><ul>${(t.confirmed || []).map(c => `<li><span>${esc(c.says)}</span><b class="${cls(c.answer)}">${esc(c.answer)}</b></li>`).join('')}</ul></section>
       ${counts}
-      ${t.outcome ? `<section><h3>Outcome <code>outcome</code></h3><p>${esc(t.outcome)}</p></section>` : ''}
-      ${t.replyTo ? `<section><h3>Certificate tokens back <code>replyTo</code></h3><p>The other side’s agent agreed to receive certificate tokens from you, at key <span class="mono">${esc(t.replyTo.slice(0, 16))}…</span>, sent through the middle ground.</p></section>` : ''}
+      ${t.outcome ? `<section class="out"><h3>Outcome <code>outcome</code></h3><p>${esc(t.outcome)}</p></section>` : ''}
+      <button class="link only-try" data-more>Show everything in this token</button>
+      <div class="more">${t.replyTo ? `<section><h3>Certificate tokens back <code>replyTo</code></h3><p>The other side’s agent agreed to receive certificate tokens from you, at key <span class="mono">${esc(t.replyTo.slice(0, 16))}…</span>, sent through the middle ground.</p></section>` : ''}
       ${t.swipe ? `<section><h3>Their fingerprint, to check again <code>swipe</code></h3><p>The other person’s device signed their approval of this very request after checking their fingerprint, face or PIN. Their person pass, from ${esc(t.swipe.pass && t.swipe.pass.madeBy)}, names that device. “Check the signature” checks this again on this computer, without asking the middle ground.</p></section>` : ''}
       <section><h3>Limits <code>heldBy · goodUntil · uses</code></h3><p>Held by ${t.for === 'business' ? esc(t.heldBy) + ' only' : 'this agent only'} · good until ${esc(new Date(t.goodUntil).toLocaleDateString())} · ${esc(t.uses === 'once' ? 'one use' : t.uses)}</p></section>
       <footer><b>Written and signed by the middle ground</b> <code class="small">madeBy · makerAt · code · keyId · stamp</code><br>
         <span class="muted">${esc(t.madeBy)} · ${esc(t.makerAt || '')} · ${esc(t.code)} · key id ${esc(t.keyId)}</span>
-        <div class="row"><button class="plain" data-check>Check the signature</button><button class="plain" data-raw>Show the whole token</button><span data-out class="small"></span></div><pre hidden data-json></pre></footer>`;
+        <div class="row"><button class="plain" data-check>Check the signature</button><button class="plain" data-raw>Show the whole token</button><span data-out class="small"></span></div><pre hidden data-json></pre></footer></div>`;
     div.querySelector('[data-check]').onclick = async () => {
       const out = div.querySelector('[data-out]'); out.textContent = 'Checking…';
       const r = await MG.verify(t);
@@ -183,6 +212,8 @@
       out.innerHTML = (r.good ? `<span class="badge stamp">Good: signed by ${esc(r.maker)}, not changed</span>` : `<span class="badge edited">${esc(r.why)}</span>`)
         + (f ? ' ' + (f.ok ? `<span class="badge stamp">Fingerprint checked again here: good</span>` : `<span class="badge edited">Fingerprint: ${esc(f.why)}</span>`) : '');
     };
+    div.querySelector('[data-more]').onclick = () => { div.classList.toggle('all'); div.querySelector('[data-more]').textContent = div.classList.contains('all') ? 'Show less' : 'Show everything in this token'; };
+    div.querySelector('header').onclick = () => div.classList.toggle('old');   // an older token folds to its header; a press opens it
     div.querySelector('[data-raw]').onclick = () => { const p = div.querySelector('[data-json]'); p.hidden = !p.hidden; p.textContent = JSON.stringify(t, null, 2); };
     return div;
   }

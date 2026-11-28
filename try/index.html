@@ -5,99 +5,367 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Try AMP: all four parts on one page</title>
 <style>
-  :root { color-scheme: light; }
+  @font-face { font-family: 'Inter'; src: url(fonts/inter.woff2) format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+  :root { --ink:#16181b; --soft:#6b7078; --faint:#a0a5ad; --line:#e8e5de; --bg:#f1efe9; --pane:#fff; --hover:#f6f5f2;
+    --issuer:#9a4f12; --person:#2c5a85; --ground:#16181b; --business:#24685a; --ok:#1d6b45; --okbg:#e5f3ea; --case:#4f46e5;
+    --shadow:0 1px 2px rgba(20,20,20,.03), 0 4px 16px rgba(20,20,20,.04); --edge:#e2dfd8; color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #e9ebee; color: #1d1d1f; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-  header { background: #fff; padding: 12px 18px 4px; }
-  h1 { margin: 0 0 2px; font-size: 19px; }
-  header p { margin: 0 0 10px; font-size: 14px; color: #5a5f66; }
-  .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .steps li { background: #f3f4f6; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; color: #1d1d1f; display: flex; gap: 10px; align-items: flex-start; }
-  .steps span { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #1d1d1f; color: #fff; font-size: 12.5px; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
-  h2 { margin: 0 0 2px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #5a5f66; }
-  ol { margin: 0; padding-left: 20px; font-size: 13.5px; color: #3a3f46; }
-  .cases { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid #dcdfe4; padding: 10px 18px; display: flex; gap: 6px 14px; align-items: center; flex-wrap: wrap; }
-  .cases h2 { margin: 0; }
-  .cases .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .cases button { font: inherit; font-size: 14px; font-weight: 600; padding: 6px 14px; border-radius: 99px; border: 1px solid #cfd3d9; background: #fff; color: #1d1d1f; cursor: pointer; }
-  .cases button[aria-pressed=true] { background: #1d1d1f; border-color: #1d1d1f; color: #fff; }
-  .cases p { margin: 0; font-size: 13.5px; color: #5a5f66; flex-basis: 100%; }
-  .cases p#caseNote { color: #1d1d1f; font-weight: 600; }
-  .cases p.try { font-style: italic; margin-top: -4px; }
-  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 8px; }
-  .col { display: flex; flex-direction: column; min-width: 0; }
-  .col b { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #5a5f66; margin: 0 0 4px 4px; display: flex; justify-content: space-between; }
-  .col b a { text-transform: none; letter-spacing: 0; font-weight: 500; color: #2c5a85; }
-  iframe { width: 100%; height: calc(100vh - 230px); min-height: 560px; border: 1px solid #cfd3d9; border-radius: 12px; background: #f3f4f6; }
-  @media (max-width: 1300px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } iframe { height: 760px; } }
-  @media (max-width: 760px) { .grid, .steps { grid-template-columns: 1fr; } }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 13.5px/1.45 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; overflow: auto; }
+  a { color: inherit; }
+  b, strong { font-weight: 600; }
+  button { font: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  /* TOP BAR */
+  .top { flex: none; display: flex; align-items: center; gap: 11px; padding: 10px 22px; background: #fff; }
+  .top svg { flex: none; }
+  .top h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+  .top h1 small { font-weight: 500; color: var(--soft); font-size: 13px; margin-left: 8px; }
+  .top nav { margin-left: auto; display: flex; gap: 16px; align-items: center; font-size: 13px; }
+  .top nav a { color: var(--soft); text-decoration: none; white-space: nowrap; }
+  .top nav a:hover { color: var(--ink); }
+  .top nav button { white-space: nowrap; border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 4px 13px; font-weight: 500; }
+
+  /* 1. PICK A USE CASE: folder tabs. The chosen tab is white and joins the panel under it, with a thin line on top in its
+     use-case colour (the same colour as the thin edge on its cards). */
+  .pickhead { flex: none; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 14px 22px 8px; }
+  .pickhead h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .pickhead span { font-size: 13px; color: var(--soft); }
+  .cases { flex: none; display: flex; gap: 2px; padding: 0 22px; overflow-x: auto; scrollbar-width: none; position: relative; z-index: 1; }
+  .cases button { flex: none; display: flex; align-items: center; gap: 7px; border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0; background: none; color: #4a4f57; padding: 9px 15px 10px; font-size: 13.5px; font-weight: 500; white-space: nowrap; margin-bottom: -1px; }
+  .cases button::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--k); flex: none; }
+  .cases button:hover { color: var(--ink); background: rgba(255,255,255,.55); }
+  .cases button:focus-visible, .btn:focus-visible, .top nav button:focus-visible { outline: 2px solid var(--person); outline-offset: 2px; }
+  .cases button[aria-selected=true] { background: #fff; color: var(--ink); border-color: var(--line); box-shadow: inset 0 2px 0 var(--k); }
+
+  /* 2. THE PANEL UNDER THE TABS: what this use case is (left) and how to try it in three numbered steps (right). Only the
+     step to do now is highlighted, with its one button. */
+  .panel { flex: none; margin: 0 22px; background: #fff; border: 1px solid var(--line); border-radius: 0 14px 14px 14px; padding: 16px 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 26px; }
+  .about h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; letter-spacing: -.005em; line-height: 1.3; }
+  .about p { margin: 0; font-size: 13.5px; line-height: 1.6; color: #3b4047; }
+  .howto { border-left: 1px solid var(--line); padding-left: 24px; min-width: 0; }
+  .howto h3 { margin: 0 0 8px; font-size: 12.5px; font-weight: 500; color: var(--soft); }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 0 11px; align-items: center; padding: 5px 10px; border-radius: 10px; font-size: 13.5px; color: #8a8f96; }
+  .steps li + li { margin-top: 2px; }
+  .steps .n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; border: 1.5px solid #dcd9d2; color: #8a8f96; }
+  .steps li.done { color: var(--soft); }
+  .steps li.done .n { border: 0; background: var(--okbg); color: var(--ok); }
+  .steps li.now { background: #f6f5f1; padding: 10px; color: var(--ink); align-items: start; }
+  .steps li.now .acts { align-self: center; }
+  .steps li.now .n { border: 0; background: var(--ink); color: #fff; }
+  .steps li.now .tx > b { font-size: 14px; font-weight: 600; }
+  .steps .tx small { display: block; font-size: 12.5px; line-height: 1.45; color: var(--soft); margin-top: 2px; }
+  .steps .tx small + small { color: #8a8f96; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .donebox { margin-top: 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; background: #f1f8f3; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  .donebox b { color: var(--ok); font-weight: 600; }
+  .donebox small { display: block; font-size: 12.5px; color: #3b4047; margin-top: 3px; line-height: 1.45; }
+  .donebox small i { font-style: normal; font-weight: 600; }
+  .btn { border: 0; border-radius: 10px; padding: 8px 15px; font-weight: 500; font-size: 13.5px; background: var(--ink); color: #fff; white-space: nowrap; }
+  .btn:hover { background: #33363b; }
+  .btn.alt { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px #d6d3cb; }
+  .btn.alt:hover { background: var(--hover); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .working { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: middle; }
+  .working i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: blink 1s infinite; }
+  .working i:nth-child(2) { animation-delay: .2s; } .working i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 50% { opacity: .2; } }
+
+  /* THE FOUR PARTS, side by side. */
+  .grid { flex: 1; min-height: 540px; display: grid; grid-template-columns: minmax(0, 1fr) 340px minmax(0, 1fr) minmax(0, 1fr); gap: 22px; padding: 14px 22px 18px; }
+  .grid.two { grid-template-columns: minmax(0, 1fr) 340px minmax(0, 1fr) 340px; }
+  .col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .cap { flex: none; padding: 0 4px 7px; }
+  .cap .row1 { display: flex; align-items: center; gap: 7px; }
+  .cap .t { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--ink); font-size: 13px; white-space: nowrap; }
+  .cap .t::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .cap a { margin-left: auto; color: var(--faint); font-size: 11.5px; white-space: nowrap; text-decoration: none; }
+  .cap a:hover { color: var(--ink); }
+  .cap p { margin: 2px 0 0 15px; font-size: 12px; color: var(--soft); line-height: 1.35; height: 2.7em; overflow: hidden; }
+  .turnchip { display: none; background: var(--c); color: #fff; border-radius: 99px; padding: 0 8px; font-weight: 500; font-size: 10.5px; white-space: nowrap; }
+  .col.turn .turnchip { display: inline-block; }
+  .dev { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow); transition: box-shadow .25s; }
+  .dev iframe { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: #f6f5f1; }
+  .av { width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 11px; flex: none; }
+  .av.sq { border-radius: 8px; }
+  .apphead { flex: none; display: flex; align-items: center; gap: 9px; padding: 4px 14px 8px; background: #fff; border-bottom: 1px solid var(--line); }
+  .apphead b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.2; }
+  .apphead small { display: block; color: var(--soft); font-size: 11.5px; }
+  .apphead .av { width: 30px; height: 30px; font-size: 13px; }
+  /* a phone */
+  .phone { width: 100%; max-width: 340px; margin: 0 auto; border-radius: 30px; }
+  .sbar { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 7px 18px 5px; font-size: 11.5px; font-weight: 500; background: #fff; }
+  .island { width: 64px; height: 16px; background: #ecebe6; border-radius: 99px; }
+  .sbar .sig { letter-spacing: -1px; font-size: 10px; }
+  .phone::after { content: ''; flex: none; height: 16px; background: linear-gradient(#cfccc4, #cfccc4) center / 90px 4px no-repeat #f6f5f1; }
+  /* a browser window */
+  .win, .iss { border-radius: 14px; }
+  .wbar { flex: none; display: flex; align-items: center; gap: 5px; padding: 8px 11px; background: #f3f2ee; border-bottom: 1px solid var(--line); }
+  .wbar i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .wbar i:nth-child(1) { background: #ec6a5e; } .wbar i:nth-child(2) { background: #f4bf4f; } .wbar i:nth-child(3) { background: #61c554; }
+  .url { margin-left: 8px; flex: 1; min-width: 0; background: #fff; border-radius: 6px; padding: 1px 9px; font-size: 11.5px; color: var(--soft); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .win .apphead { padding-top: 8px; }
+  /* the issuers and the middle ground */
+  .iss .apphead { padding-top: 9px; }
+  .srv { border-radius: 14px; }
+  .ghead { flex: none; background: #fff; color: var(--ink); padding: 9px 14px 8px; display: flex; gap: 9px; align-items: center; }
+  .ghead .av { width: 30px; height: 30px; background: #f1efe9; color: var(--ground); font-size: 13px; border-radius: 9px; }
+  .ghead b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.2; }
+  .ghead small { display: block; font-size: 11.5px; color: var(--soft); }
+  .flow { flex: none; display: flex; justify-content: space-between; gap: 8px; padding: 5px 14px 6px; background: #fff; border-bottom: 1px solid var(--line); color: var(--soft); font-size: 11.5px; }
+  .flow b { color: var(--ink); font-weight: 500; }
+  /* "your turn": a ring around the screen that must act */
+  .col.turn .dev { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 14%, transparent), var(--shadow); }
+
+  /* Smaller laptops. */
+  @media (max-width: 1500px) { .pickhead, .cases { padding-left: 14px; padding-right: 14px; } .panel { margin: 0 14px; } .grid { grid-template-columns: minmax(0, 1fr) 320px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 10px 14px 14px; } .grid.two { grid-template-columns: minmax(0, 1fr) 320px minmax(0, 1fr) 320px; }
+    .top { padding-left: 14px; padding-right: 14px; } }
+  /* Short laptop screens: the screens get the height; the one-line notes above them go. */
+  @media (max-height: 820px) and (min-width: 1181px) { .cap p { display: none; } .pickhead { padding-top: 8px; padding-bottom: 5px; }
+    .top { padding-top: 7px; padding-bottom: 7px; } .cases button { padding: 7px 14px 8px; }
+    .panel { padding: 10px 16px 11px; gap: 0 20px; } .howto { padding-left: 20px; } .howto h3 { display: none; }
+    .about h3 { font-size: 14.5px; margin-bottom: 4px; } .about p { font-size: 13px; line-height: 1.5; }
+    .steps li { padding: 2px 10px; font-size: 13px; } .steps li + li { margin-top: 1px; } .steps .n { width: 22px; height: 22px; font-size: 11.5px; }
+    .steps li.now { padding: 7px 10px; } .steps li.now .tx > b { font-size: 13.5px; } .steps .tx small { font-size: 12px; margin-top: 1px; }
+    .steps .tx small + small { display: none; } .btn { padding: 7px 13px; }
+    .donebox { margin-top: 5px; padding: 7px 10px; font-size: 13px; } .donebox small { font-size: 12px; margin-top: 1px; }
+    .grid { padding-top: 10px; min-height: 420px; } .cap { padding-bottom: 5px; } }
+  /* Narrow screens: the steps under the use case, two parts per row, and the page scrolls. */
+  @media (max-width: 1180px) { body { display: block; overflow: auto; height: auto; }
+    .grid, .grid.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .col { height: 780px; }
+    .panel { grid-template-columns: 1fr; } .howto { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; } }
+  /* Phones: one column; the use cases scroll sideways. */
+  @media (max-width: 760px) { .grid, .grid.two { grid-template-columns: minmax(0, 1fr); padding: 10px 12px 16px; gap: 16px; }
+    .col { height: 700px; } .panel { margin: 0 12px; padding: 14px; border-radius: 0 12px 12px 12px; } .steps li { grid-template-columns: 24px minmax(0, 1fr); } .steps .acts { grid-column: 2; justify-content: flex-start; margin-top: 8px; }
+    .top { padding: 9px 12px; } .top h1 small, .top nav a { display: none; } .pickhead, .cases { padding-left: 12px; padding-right: 12px; } .pickhead span { display: none; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Try the Agent Middleground Protocol</h1>
-  <p>Four parts, each its own page talking over the network. The mock issuers sign certificate tokens. The personal agent and the business agent bring their data to the middle ground, and each side gets back a confirmation token.</p>
-  <ol class="steps">
-    <li><span>1</span><div>Pick a use case below.</div></li>
-    <li><span>2</span><div>Business agent: press <b>Open a room with this data</b>. Its data waits in the middle ground.</div></li>
-    <li><span>3</span><div>Personal agent: tick <b>I approve sending this</b>, then press <b>Send with my approval</b>.</div></li>
-    <li><span>4</span><div>Each side’s confirmation token appears under its button. The middle ground has wiped the data.</div></li>
-  </ol>
+<header class="top">
+  <svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#16181b"/><circle cx="8" cy="15" r="3.2" fill="#7fb0dd"/><rect x="11.5" y="10.5" width="7" height="9" rx="2" fill="#fff"/><circle cx="22" cy="15" r="3.2" fill="#6cc2a8"/></svg>
+  <h1>Agent Middleground Protocol<small>Try it: two agents meet in a neutral room</small></h1>
+  <nav><a href="../paper/" target="_blank">The paper ↗</a><a href="https://github.com/tonymcodes/Agent-Middleground-Protocol" target="_blank">Code ↗</a><button id="restart" title="Puts back the real certificate tokens and reloads every screen">Start over</button></nav>
 </header>
-<nav class="cases" aria-label="Use case"><h2>Use case</h2><div class="tabs" id="tabs"></div><p id="caseNote"></p><p id="caseTry" class="try"></p></nav>
-<div class="grid">
-  <div class="col"><b>Mock issuers <a href="../starters/personal-agent/issuers.html" target="_blank">open alone</a></b><iframe id="issuer" src="../starters/personal-agent/issuers.html" title="Mock issuers"></iframe></div>
-  <div class="col"><b>Personal agent <a href="../starters/personal-agent/meet.html" target="_blank">open alone</a></b><iframe id="person" src="../starters/personal-agent/meet.html" title="Personal agent"></iframe></div>
-  <div class="col"><b>Agent Middleground <a href="../middleground/meetings.html" target="_blank">open alone</a></b><iframe id="ground" src="../middleground/meetings.html" title="Agent Middleground"></iframe></div>
-  <div class="col"><b><span id="rightName">Business agent</span> <a id="rightAlone" href="../starters/company/meet.html" target="_blank">open alone</a></b><iframe id="business" src="../starters/company/meet.html" title="Business agent"></iframe></div>
+<div class="pickhead"><h2>Pick a use case</h2><span>Each tab is one sample use case. Picking a tab loads it into the four screens below.</span></div>
+<div class="cases" id="tabs" role="tablist" aria-label="Sample use cases"></div>
+<section class="panel" role="tabpanel" aria-labelledby="tabs">
+  <div class="about" id="about"></div>
+  <div class="howto" aria-live="polite"><h3>How to try it</h3><div id="steps"><ol class="steps"><li class="now"><span class="n">…</span><div class="tx"><b>Loading…</b></div></li></ol></div></div>
+</section>
+<div class="grid" id="stage">
+  <section class="col" id="c-issuer" style="--c:var(--issuer)">
+    <div class="cap"><div class="row1"><span class="t">Mock issuers</span><a href="../starters/personal-agent/issuers.html" target="_blank">open alone ↗</a></div><p>They sign the certificate tokens each side holds. Optional: send a new value or a fake.</p></div>
+    <div class="dev iss"><div class="apphead" style="--c:var(--issuer)"><span class="av sq">✎</span><div><b>Mock issuers</b><small>A payroll, a bank, a registry…</small></div></div>
+      <iframe id="issuer" src="../starters/personal-agent/issuers.html" title="Mock issuers"></iframe></div>
+  </section>
+  <section class="col" id="c-person" style="--c:var(--person)">
+    <div class="cap"><div class="row1"><span class="t">Personal agent</span><span class="turnchip">Your turn</span><a href="../starters/personal-agent/meet.html" target="_blank">open alone ↗</a></div><p data-role></p></div>
+    <div class="dev phone" data-dev></div>
+  </section>
+  <section class="col" id="c-ground" style="--c:var(--ground)">
+    <div class="cap"><div class="row1"><span class="t">Agent Middleground</span><a href="../middleground/meetings.html" target="_blank">open alone ↗</a></div><p>The neutral room. Nothing to press here: watch what it holds.</p></div>
+    <div class="dev srv">
+      <div class="ghead"><span class="av">🔒</span><div><b>Agent Middleground</b><small>Neutral room · public code · keeps nothing</small></div></div>
+      <div class="flow"><span><b>In:</b> both sides’ data</span><span><b>Out:</b> confirmation tokens only</span></div>
+      <iframe id="ground" src="../middleground/meetings.html" title="Agent Middleground"></iframe>
+    </div>
+  </section>
+  <section class="col" id="c-business" style="--c:var(--business)">
+    <div class="cap"><div class="row1"><span class="t" data-t>Business agent</span><span class="turnchip">Your turn</span><a id="rightAlone" href="../starters/company/meet.html" target="_blank">open alone ↗</a></div><p data-role></p></div>
+    <div class="dev win" data-dev></div>
+  </section>
 </div>
+<script src="../starters/cases.js"></script>
 <script>
-  // The parent page only passes messages between the columns. It holds no data of its own.
+  // THE ONE-PAGE VIEW. Four pages, each talking to the middle ground over the network. This page holds no data of its own:
+  // it keeps the use case in step, passes messages between the pages, reads the middle ground's public status to show the
+  // steps, and lets a step button press the matching button on the right screen.
   //   rule:   keep the use case in step on every side
-  //   agent:  an agent says who it is, so the mock issuers can sign papers to it
-  //   paper:  a mock issuer sends a paper to one agent, the way an email arrives
-  // When two people meet (a seller and a buyer), the right-hand column becomes a second personal agent.
-  //   The use case is picked once, in the bar above the columns, and sent to every column.
-  let rules = [], current = '';
+  //   agent:  an agent says who it is (its name, and its key so the mock issuers can sign tokens to it)
+  //   paper:  a mock issuer sends a certificate token to one agent, the way an email arrives
+  //   nudge:  this page marks the one button to press next, on whichever screen it is
+  //   press:  a step button here presses that button on its screen (ticking "I approve" first for a person)
+  //   status: this page passes the middle ground's status on to the middle ground's own screen, so it is read once
+  // When two people meet (a seller and a buyer), the right-hand screen becomes a second phone.
+  let rules = [], current = '', names = {}, base = 0, last = null, step = 0, pending = null;
+  let t0 = Date.now();   // when a screen last (re)loaded
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const frames = () => ['issuer', 'person', 'business'].map(id => $(id));
-  function drawTabs() {
-    $('tabs').innerHTML = rules.map(r => `<button data-r="${esc(r.id)}" aria-pressed="${r.id === current}">${esc(r.field)}</button>`).join('');
-    $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => setRule(b.dataset.r, null));
-    const s = rules.find(r => r.id === current);
-    $('caseNote').textContent = s ? s.title : '';
-    $('caseTry').innerHTML = TRY[current] ? 'Try: ' + TRY[current] : '';
-  }
-  // What to try in each sample use case, shown under the bar.
-  const back = ' After the meeting, the business can send a token back through the middle ground; it lands in the person’s vault, checked.';
+  const sheet = () => rules.find(r => r.id === current);
+  const people = s => s.sides.filter(x => s.who[x] === 'person');
+  const twoPeople = () => people(sheet()).length > 1;
+  // Both agents on the page have said who they are (or it is taking long, and the steps are shown anyway).
+  const agentsReady = () => !!names.person && !!(twoPeople() ? names.person2 : names.business) || Date.now() - t0 > 30000;
+  // Which screen holds a side of the rule sheet.
+  const colOf = side => sheet().who[side] === 'business' ? 'business' : people(sheet()).indexOf(side) === 1 ? 'business' : 'person';
+  const nameOf = col => col === 'business' ? (twoPeople() ? names.person2 : names.business) || (twoPeople() ? 'The buyer' : 'The business') : names.person || 'The person';
+  const short = n => String(n).replace(/\s*\(.*\)$/, '');   // "Asha (seller)" → "Asha"
+  const its = n => short(n) + (/s$/i.test(short(n)) ? '’' : '’s');   // "Asha’s", "Stride Sports’"
+  const initial = n => short(n).trim().charAt(0).toUpperCase() || '?';
+
+  // What to try once the first meeting is done, for each sample use case.
   const TRY = {
-    'credit-offer': 'every certificate token is genuine, so the bank’s confirmation token says yes. Then, on the mock issuers, send a new salary token (say 42000, 41000, 40000): the bank’s token says the income is below its minimum. Or send one of the fakes: the vault shows why it fails, and the bank’s token says “not proven”, with the reason.' + back.replace('a token', 'an offer letter'),
-    'loyalty-discount': 'the shop learns whether the person bought its coffee often enough, with a band for how often, never the bills themselves.' + back.replace('a token', 'a reward voucher'),
-    'shop-offer': 'the shop learns only whether the person is looking for this, and a budget band. The person learns whether the offer fits, and no contact details are shared.',
-    'job-match': 'the employer learns yes or no for skills, degree and pay, and a band for years of experience, never the expected pay itself.' + back.replace('a token', 'an interview invitation'),
-    'event-travel': 'this is a pool room. Open a room on the business side, then press <b>Add 30 sample people</b> on the person’s side. The traffic police get counts only: how many people come from each area, how and when, with small groups hidden.',
-    'used-goods': 'the right column becomes a second personal agent, the buyer. Each side learns whether the other’s price meets its own limit, but neither price limit leaves the room.',
-    'pay-talks': 'this is a pool room. Open a room on the business side, then press <b>Add 30 sample people</b> on the person’s side. Each person gives one verified figure and sees only the summary for their kind of work.',
-    'brought': 'the business writes a rule sheet of its own (a gym offer). The middle ground runs it with no change, and the personal agent checks it and shows what each side will learn before you approve.',
+    'credit-offer': 'On <b>Mock issuers</b>, send a lower salary (say 42000) or a fake, then run it again. The bank’s answer turns to “no” or “not proven”.',
+    'loyalty-discount': 'On <b>Mock issuers</b>, send a fake bill, then press Run it again and compare the new tokens. The shop never sees the bills, only the answer.',
+    'shop-offer': 'On the phone, set “Most I will spend” below the price, then press Run it again and compare the new tokens.',
+    'job-match': 'On the phone, raise “Pay you expect a year” above the company’s top pay, then press Run it again. The pay answer changes; neither figure is shown.',
+    'event-travel': 'Add 30 sample people. The traffic police see counts by area and time only; small groups stay hidden.',
+    'used-goods': 'Change a price limit on either phone and run it again. Each side learns only whether the other’s price meets its own limit.',
+    'pay-talks': 'Add 30 sample people. Each person sees only the summary for their kind of work.',
+    'brought': 'Change the business’s rule sheet. The personal agent checks it and shows what each side will learn before the person approves.',
   };
-  // Keep every column on one use case. "from" is the column that picked it (it has already moved), or null for the bar.
-  function setRule(id, from) {
-    const sheet = rules.find(r => r.id === id); if (!sheet) return;
-    current = id; drawTabs();
-    const people = sheet.sides.filter(s => sheet.who[s] === 'person');
-    const right = $('business'), isPeople = people.length > 1, wasPeople = right.getAttribute('src').includes('agent=2');
-    const want = isPeople ? '../starters/personal-agent/meet.html?agent=2&rule=' + encodeURIComponent(sheet.id) + '&side=' + encodeURIComponent(people[1]) : '../starters/company/meet.html?rule=' + encodeURIComponent(id);
-    if (isPeople !== wasPeople) { right.src = want; $('rightName').textContent = isPeople ? 'Second personal agent' : 'Business agent'; $('rightAlone').href = want; }
-    for (const f of frames()) if (f.contentWindow !== from && !(f === right && isPeople !== wasPeople)) f.contentWindow.postMessage({ amp: 'rule', rule: id }, '*');
+
+  // HOW EACH USE CASE WORKS, in two or three plain sentences, with the names of the agents on the page.
+  const HOW = {
+    'credit-offer': (P, Q) => `${Q} wants to offer ${P} a loan, but only if ${P} earns enough and pays on time. ${P}’s salary and loan records (signed by the payroll and a credit bureau) and ${Q}’s private limits both go into the middle ground. ${Q} gets yes-or-no answers and an income band, ${P} gets the offer, and neither sees the other’s numbers.`,
+    'loyalty-discount': (P, Q) => `${Q} gives a reward to people who bought its brand often enough. ${P} brings shop bills signed by the shops, and the middle ground counts them against ${Q}’s rule. ${Q} learns only whether ${P} qualifies, never the bills or where ${P} shops.`,
+    'shop-offer': (P, Q) => `${Q} has an offer and wants to reach only people who want it. ${P}’s phone privately brings what ${P} is looking for, a budget and a town. ${Q} learns only whether ${P} wants this and a budget band: no name or contact details, so no spam.`,
+    'job-match': (P, Q) => `${Q} has a role to fill, and ${P} is looking for work. ${P}’s skills, experience and degree (each signed by someone who checked them) meet the role’s needs and ${Q}’s top pay in the middle ground. Each side gets yes-or-no answers and bands only: ${Q} never sees the pay ${P} expects, and ${P} never sees ${Q}’s top figure.`,
+    'event-travel': (P, Q) => `${Q} wants to plan traffic for a big event. People with tickets, like ${P}, each send where they set out from, when, and how they travel. ${Q} sees counts by area and time only; small groups stay hidden, so no one can be picked out.`,
+    'used-goods': (P, Q) => `${P} is selling a used item and ${Q} wants to buy it. ${P} brings the shop’s bill, the warranty and a lowest price; ${Q} brings what is wanted, a top price and money the bank has signed for. Each learns only whether the other’s price meets their own limit, plus a price both can accept.`,
+    'pay-talks': (P, Q) => `${Q} runs a pay survey. Each person, like ${P}, gives one figure: their monthly pay, signed by their employer. Everyone gets back a summary for their kind of work, and no one’s own pay is shown to anyone.`,
+    'brought': (P, Q) => `Here ${Q} brings its own rule sheet instead of a shared sample one. ${P}’s agent checks the sheet first and shows what each side will learn before ${P} approves. After that it runs like any other meeting: answers only, and the data is wiped.`,
+  };
+
+  function drawTabs() {
+    $('tabs').innerHTML = rules.map(r => `<button role="tab" data-r="${esc(r.id)}" aria-selected="${r.id === current}" style="--k:${MG.caseColor(r.id)}" title="${esc(r.title)}">${esc(r.field)}</button>`).join('');
+    $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => setRule(b.dataset.r, null));
   }
+  // THE SCREENS: a phone for each person, a browser window for a business, each with its app header.
+  const phone = (n, c) => `<div class="sbar"><span>9:41</span><span class="island"></span><span class="sig">▂▄▆█</span></div>
+    <div class="apphead" style="--c:${c}"><span class="av">${esc(initial(n))}</span><div><b>${esc(short(n))}</b><small>Personal agent</small></div></div>`;
+  const win = n => `<div class="wbar"><i></i><i></i><i></i><span class="url">${esc(short(n).toLowerCase().replace(/[^a-z0-9]+/g, ''))}.example · business agent</span></div>
+    <div class="apphead" style="--c:var(--business)"><span class="av sq">${esc(initial(n))}</span><div><b>${esc(short(n))}</b><small>Business agent</small></div></div>`;
+  // The screen's header, and its page: made once the page's address is known, then only the header changes.
+  function frame(col, html, src) {
+    const dev = $('c-' + col).querySelector('[data-dev]');
+    if (!dev.querySelector('[data-chrome]')) dev.innerHTML = '<div data-chrome style="flex:none"></div>';
+    if (dev.dataset.html !== html) { dev.querySelector('[data-chrome]').innerHTML = html; dev.dataset.html = html; }
+    if (!$(col) && src) { const f = document.createElement('iframe'); f.id = col; f.title = col === 'person' ? 'Personal agent' : 'Business agent'; f.src = src; dev.append(f); }
+  }
+  function drawHeads() {
+    const s = sheet(); if (!s) return;
+    const pool = s.kind === 'pool', who = nameOf('person'), biz = nameOf('business'), two = twoPeople();
+    frame('person', phone(who, 'var(--person)'));
+    $('c-person').querySelector('[data-role]').textContent = `${its(who)} phone. Nothing leaves it without ${its(who)} approval.`;
+    const B = $('c-business'), dev = B.querySelector('[data-dev]');
+    dev.classList.toggle('phone', two); dev.classList.toggle('win', !two);
+    B.style.setProperty('--c', two ? 'var(--person)' : 'var(--business)');
+    B.querySelector('[data-t]').textContent = two ? 'Personal agent' : 'Business agent';
+    frame('business', two ? phone(biz, 'var(--person)') : win(biz));
+    B.querySelector('[data-role]').textContent = two ? `${its(biz)} phone. Nothing leaves it without ${its(biz)} approval.`
+      : current === 'brought' ? 'Brings its own rule sheet and its data. Private values never leave the room.'
+      : pool ? 'Opens a room for many people and gets counts only.' : 'Brings its offer and private limits. Private values never leave the room.';
+    $('stage').classList.toggle('two', two);
+    // Under the tabs: what this use case is, and how it works.
+    const P = short(who), Q = short(biz), how = HOW[current];
+    $('about').innerHTML = `<h3>${esc(s.title)}</h3><p>${how ? how(esc(P), esc(Q)) : two ? `${esc(P)} and ${esc(Q)} meet through the middle ground. Each learns only whether the other’s terms meet their own.`
+      : `${esc(P)} and ${esc(Q)} meet through the middle ground. Each learns only the answers the rule sheet allows, never the other’s data.`}</p>`;
+  }
+
+  // THE STEPS. Worked out from the middle ground's public status: which rooms are open for this use case, and whether a
+  // new confirmation token has been signed since the use case was picked.
+  const put = (id, html) => { if ($(id).dataset.h !== html) { $(id).innerHTML = html; $(id).dataset.h = html; } };   // only when changed, so a button is never swapped out under the pointer
+  const dots = '<span class="working"><i></i><i></i><i></i></span>';
+  function guide(st) {
+    const s = sheet(); if (!s || !st) return;
+    const one = (b, small) => put('steps', `<ol class="steps"><li class="now"><span class="n">…</span><div class="tx"><b>${b}</b><small>${small}</small></div></li></ol>`);
+    if (!agentsReady()) return one(`Getting the agents ready${dots}`, 'Each agent finds the middle ground and loads its sample data and certificate tokens. This takes a few seconds.');
+    const pool = s.kind === 'pool', rooms = st.meetings.filter(m => m.rule === current), signed = (st.counts.notesWritten || 0) > base;
+    const opener = (s.openedBy || []).includes('business') ? 'business' : s.openedBy[0], other = pool ? people(s)[0] : s.sides.find(x => x !== opener);
+    const poolRoom = rooms.find(m => m.kind === 'pool'), waiting = rooms.find(m => /^waiting for the /.test(m.state)), met = rooms.find(m => /^met/.test(m.state));
+    const counted = poolRoom ? parseInt(poolRoom.state, 10) || 0 : 0;
+    step = 1;
+    if (poolRoom) step = counted ? 4 : 2; else if (waiting) step = 2; else if (met) step = 3; else if (signed) step = 4;
+    // What each side does, the button that does it on that side's screen, and how to say it.
+    const act = (side, first) => { const col = colOf(side), biz = s.who[side] === 'business', n = short(nameOf(col));
+      const id = biz ? (first ? 'open' : 'join') : 'send', label = biz ? (first ? 'Open the room' : 'Bring our data in') : 'Approve and send';
+      const how = id === 'send' ? `Or do it on ${esc(its(n))} phone: tick “I approve sending this”, then press “Send with my approval”.`
+        : id === 'open' ? `Or press “Open a room with this data” on ${esc(its(n))} screen.`
+        : `Or press “Bring our data into …’s room” on ${esc(its(n))} screen.`;
+      return { col, id, approve: !biz, label, n, biz, how }; };
+    const A = act(opener, true), B = act(other, false);
+    const turn = step === 1 ? A : step === 2 ? (waiting ? act(waiting.state.replace(/^waiting for the /, ''), false) : B) : null;
+    const names3 = [`${A.n} opens a room`, pool ? `${B.n} and others send` : B.biz ? `${B.n} brings its data` : `${B.n} approves and sends`, pool ? 'The office gets counts' : 'Each side gets a confirmation token'];
+    const why = [
+      A.biz ? (current === 'brought' ? 'Its own rule sheet and its data wait in the middle ground. Nobody can see them.' : pool ? 'Its public details go to the middle ground, which then waits for people.' : 'Its offer and private limits wait in the middle ground. Nobody can see them.')
+        : `${esc(its(A.n))} data waits in the middle ground. Nobody can see it.`,
+      pool ? 'Each person approves on their own phone. Their details are counted, then dropped.'
+        : B.biz ? 'Its data joins the other side’s in the room.' : `${esc(its(B.n))} phone shows who opened the room and what will be sent. The tick stands in for a fingerprint.`,
+      'The middle ground checks both sides, signs a confirmation token for each, then wipes the data.',
+    ];
+    // After a step button is pressed, it shows "Working" until the step moves on (or 15 seconds pass).
+    if (pending && (pending.step !== step || Date.now() > pending.until)) pending = null;
+    const busy = !!pending, dis = busy ? ' disabled' : '';
+    const button = a => `<button class="btn" data-press="${a.col}|${a.id}|${a.approve ? 1 : ''}"${dis}>${busy ? 'Working' + dots : esc(a.label)}</button>`;
+    const crowd = `<button class="btn alt" data-press="person|crowd|"${dis}>Add 30 sample people</button>`;
+    const a = turn || (step === 1 ? A : B);
+    const row = (t, i) => {
+      const n = i + 1, cls = n < step ? 'done' : n === step ? 'now' : '';
+      if (cls !== 'now') return `<li class="${cls}"><span class="n">${n < step ? '✓' : n}</span><div class="tx">${esc(t)}</div></li>`;
+      if (n === 3) return `<li class="now"><span class="n">3</span><div class="tx"><b>${esc(t)}${dots}</b><small>Nothing to press. ${why[2]}</small></div></li>`;
+      return `<li class="now"><span class="n">${n}</span><div class="tx"><b>${esc(t)}</b><small>${why[i]}</small><small>${a.how}</small></div><div class="acts" id="acts">${button(a)}${pool && n === 2 ? crowd : ''}</div></li>`;
+    };
+    const done = step < 4 ? '' : `<div class="donebox"><div>${pool ? `<b>Done: ${counted} ${counted === 1 ? 'person' : 'people'} counted.</b> ${counted === 1 ? esc(short(nameOf('person'))) + ' got a confirmation token' : 'Each person got a confirmation token'}, and ${esc(short(nameOf('business')))} sees counts only.`
+        : '<b>Done.</b> Each side got a confirmation token: the top card under “Confirmation tokens received” on each screen. The middle ground wiped the data.'}
+        <small><i>Try next:</i> ${TRY[current] || 'another use case.'}</small></div><div class="acts" id="acts">${pool ? crowd : '<button class="btn alt" data-again>Run it again</button>'}</div></div>`;
+    put('steps', `<ol class="steps">${names3.map(row).join('')}</ol>${done}`);
+    for (const k of ['person', 'ground', 'business']) $('c-' + k).classList.toggle('turn', !!turn && k === turn.col);
+    for (const k of ['person', 'business']) if ($(k)) $(k).contentWindow.postMessage({ amp: 'nudge', id: turn && k === turn.col ? turn.id : '' }, '*');
+  }
+  async function poll() {
+    try { last = await (await fetch('../api/status')).json(); guide(last); $('ground').contentWindow.postMessage({ amp: 'status', status: last }, '*'); }
+    catch { put('steps', '<ol class="steps"><li class="now"><span class="n">!</span><div class="tx"><b>The middle ground is not reachable.</b><small>Start it with npm start in the repo folder, then reload this page.</small></div></li></ol>'); }
+  }
+  // A step button presses the matching button on that side's screen.
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-press],[data-again]'); if (!b) return;
+    if ('again' in b.dataset) { base = last ? last.counts.notesWritten || 0 : base; return guide(last); }
+    const [col, id, approve] = b.dataset.press.split('|');
+    $(col).contentWindow.postMessage({ amp: 'press', id, approve: !!approve }, '*');
+    pending = { step, until: Date.now() + 15000 }; guide(last);
+  });
+
+  // Keep every screen on one use case. "from" is the screen that picked it (it has already moved), or null for this page.
+  function setRule(id, from) {
+    const s = rules.find(r => r.id === id); if (!s) return;
+    const changed = id !== current;
+    current = id; drawTabs();
+    document.documentElement.style.setProperty('--case', MG.caseColor(id));
+
+    if (changed) base = last ? last.counts.notesWritten || 0 : 0;
+    const p = people(s), isPeople = p.length > 1;
+    const want = isPeople ? '../starters/personal-agent/meet.html?agent=2&rule=' + encodeURIComponent(s.id) + '&side=' + encodeURIComponent(p[1]) : '../starters/company/meet.html?rule=' + encodeURIComponent(id);
+    const right = $('business'), wasPeople = right ? right.getAttribute('src').includes('agent=2') : null;
+    if (!right) $('rightAlone').href = want;
+    drawHeads();
+    if (!right) frame('business', $('c-business').querySelector('[data-dev]').dataset.html, want);
+    else if (isPeople !== wasPeople) { right.src = want; $('rightAlone').href = want; t0 = Date.now(); }
+    for (const f of [$('issuer'), $('person'), $('business')]) if (f && f.contentWindow !== from && !(f === right && isPeople !== wasPeople)) f.contentWindow.postMessage({ amp: 'rule', rule: id }, '*');
+    if (last) guide(last);
+  }
+  // The person's phone loads first; the right-hand screen loads once the use case is known (a business or a second phone).
+  frame('person', phone('…', 'var(--person)'), '../starters/personal-agent/meet.html');
   const ready = fetch('../api/rules').then(r => r.json()).then(g => { rules = g.rules || []; drawTabs(); }).catch(() => {});
   addEventListener('message', e => {
     const m = e.data; if (!m || !m.amp) return;
-    if (m.amp === 'hello') for (const id of ['person', 'business']) $(id).contentWindow.postMessage({ amp: 'announce' }, '*');
-    if (m.amp === 'agent') $('issuer').contentWindow.postMessage(m, '*');
-    if (m.amp === 'paper') (m.to === 'person' ? $('person') : $('business')).contentWindow.postMessage(m, '*');
-    if (m.amp === 'rule') ready.then(() => setRule(m.rule, e.source));
+    if (m.amp === 'hello') for (const id of ['person', 'business']) if ($(id)) $(id).contentWindow.postMessage({ amp: 'announce' }, '*');
+    if (m.amp === 'agent') { $('issuer').contentWindow.postMessage(m, '*'); names[m.who] = m.name; if (sheet()) { drawHeads(); if (last) guide(last); } }
+    if (m.amp === 'paper') { const f = m.to === 'person' ? $('person') : $('business'); if (f) f.contentWindow.postMessage(m, '*'); }
+    // A screen says which use case it is on when it loads. The use case is picked on this page only, so once one is
+    // picked, a screen that loads later is told it instead.
+    if (m.amp === 'rule') ready.then(() => { if (!current) setRule(m.rule, e.source); else if (m.rule !== current) e.source.postMessage({ amp: 'rule', rule: current }, '*'); });
   });
+  // If no page has said which use case yet, start with the first.
+  ready.then(() => setTimeout(() => { if (!current && rules.length) setRule(rules[0].id, null); }, 2500));
+  // START OVER: put back the real certificate tokens (a fake sent from the issuers stays in a vault until then), and reload.
+  $('restart').onclick = () => {
+    try { for (const k of Object.keys(localStorage)) if (/^amp\.(person\d*|business)\.vault$/.test(k)) localStorage.removeItem(k); } catch {}
+    location.reload();
+  };
+  // One reader of the middle ground's status for the whole page; a new read starts only when the last one is back.
+  (async function loop() { await poll(); setTimeout(loop, 1200); })();
 </script>
 </body>
 </html>

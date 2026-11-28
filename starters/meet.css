@@ -1,78 +1,190 @@
-/* Shared look for the three meeting pages: the personal agent, the business agent and the middle ground's room monitor. */
-:root { --ink:#1d1d1f; --soft:#5a5f66; --line:#dcdfe4; --bg:#f3f4f6; --card:#fff; --side:#2c5a85; --sidebg:#eef3f8; --ok:#1d6b45; --okbg:#e7f4ec; --no:#9a3412; --nobg:#fdeee6; --warn:#7a5a00; --warnbg:#fff5d6; color-scheme: light; }
-.business { --side:#24685a; --sidebg:#edf5f2; }
-.ground { --side:#1d1d1f; --sidebg:#f6f4ee; }
+/* Shared look for the four module pages: the mock issuers, the personal agent, the business agent and the middle ground's
+   room monitor. Each page also works opened alone. */
+:root { --ink:#16181b; --soft:#6b7078; --faint:#a0a5ad; --line:#ebe8e2; --bg:#f4f3ef; --card:#fff; --hover:#f6f5f2;
+  --side:#2c5a85; --sidebg:#eef3f8; --ok:#1d6b45; --okbg:#e5f3ea; --no:#9a3412; --nobg:#fdeee6; --warn:#7a5a00; --warnbg:#fff5d6;
+  --shadow:0 1px 2px rgba(20,20,20,.04), 0 6px 20px rgba(20,20,20,.05); color-scheme: light; }
+.business { --side:#24685a; --sidebg:#ebf4f0; }
+.ground { --side:#16181b; --sidebg:#f6f4ee; }
+.issuer { --side:#9a4f12; --sidebg:#fbf4ec; }
+/* Inter, kept in the repo (try/fonts, OFL licence) so the pages need no internet. */
+@font-face { font-family: 'Inter'; src: url(../try/fonts/inter.woff2) format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14.5px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
 main { max-width: 560px; margin: 0 auto; padding: 0 0 40px; }
-.bar { background: var(--side); color: #fff; padding: 14px 16px 12px; }
-.bar h1 { margin: 0; font-size: 19px; }
-.bar p { margin: 2px 0 0; font-size: 13px; opacity: .85; }
-.bar a { color: #fff; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin: 12px; padding: 12px 14px; }
-.card h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+a { color: var(--side); }
+.bar { background: var(--card); border-top: 4px solid var(--side); padding: 12px 16px 10px; box-shadow: var(--shadow); }
+.bar h1 { margin: 0; font-size: 18px; color: var(--side); }
+.bar p { margin: 2px 0 0; font-size: 13px; color: var(--soft); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 10px; padding: 12px 14px; box-shadow: var(--shadow); }
+.card h2 { margin: 0 0 8px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); font-weight: 700; }
+.card h2 .count { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--faint); margin-left: 4px; }
 .small { font-size: 13px; } .muted { color: var(--soft); }
 .mono { font: 12px/1.45 ui-monospace, Consolas, monospace; word-break: break-all; }
-button { font: inherit; font-weight: 600; border-radius: 9px; padding: 8px 13px; border: 1px solid var(--side); background: var(--side); color: #fff; cursor: pointer; }
-button.plain { background: #fff; color: var(--side); }
-button.big { width: 100%; padding: 12px; font-size: 16px; border-radius: 11px; }
+button { font: inherit; font-weight: 600; border-radius: 10px; padding: 8px 13px; border: 1px solid var(--side); background: var(--side); color: #fff; cursor: pointer; }
+button.plain { background: #fff; color: var(--side); border-color: var(--line); }
+button.plain:hover { background: var(--hover); }
+button.big { width: 100%; padding: 12px; font-size: 15.5px; border-radius: 12px; }
 button:disabled { opacity: .45; cursor: default; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-/* On the one-page view (try/index.html) the use case is picked in the bar above the columns, and each column shows
-   only what a first try needs. Opened alone, a page shows everything. */
-.in-try #rules, .in-try .extra, .in-try .bar p, .in-try #reset, .in-try #listBox, .in-try #addList, .in-try #sendList, .in-try #clearList { display: none !important; }
-.in-try .usecase:has(#sidePick[hidden]) { display: none; }
-.chips button { background: #fff; color: var(--ink); border-color: var(--line); font-weight: 500; padding: 6px 11px; border-radius: 99px; font-size: 13.5px; }
+.chips button { background: #fff; color: var(--ink); border-color: var(--line); font-weight: 500; padding: 5px 11px; border-radius: 99px; font-size: 13.5px; }
 .chips button[aria-pressed=true] { background: var(--side); border-color: var(--side); color: #fff; }
-label.f { display: block; margin: 0 0 10px; }
-label.f > span { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--soft); margin-bottom: 3px; }
-input[type=text], textarea, select { width: 100%; font: inherit; font-size: 14.5px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
-textarea { min-height: 96px; resize: vertical; }
-.badge { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+label.f { display: block; margin: 0 0 9px; }
+label.f > span { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--soft); margin-bottom: 3px; }
+label.f > span i { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+input[type=text], textarea, select { width: 100%; font: inherit; font-size: 14.5px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); }
+input[type=text]:focus, textarea:focus, select:focus { outline: 2px solid var(--sidebg); border-color: var(--side); }
+textarea { min-height: 90px; resize: vertical; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
 .badge.stamp { background: var(--okbg); color: var(--ok); }
-.badge.own { background: #eceef1; color: var(--soft); }
+.badge.own { background: #efeee9; color: var(--soft); }
 .badge.edited { background: var(--warnbg); color: var(--warn); }
 .badge.private { background: #f1ecf9; color: #5b3a8c; }
-.room { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; }
+.badge.bad { background: var(--nobg); color: var(--no); }
+.room { border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; margin-bottom: 8px; }
 .room b { display: block; font-size: 14px; }
 .room .small { margin: 2px 0 6px; }
-.status { border-radius: 9px; padding: 8px 11px; font-size: 14px; margin-top: 10px; }
+.status { border-radius: 10px; padding: 8px 11px; font-size: 13.5px; margin-top: 10px; }
 .status.wait { background: var(--warnbg); color: var(--warn); }
 .status.good { background: var(--okbg); color: var(--ok); }
 .status.bad { background: var(--nobg); color: var(--no); }
 .empty { color: var(--soft); font-size: 13.5px; margin: 2px 0; }
-/* A note from the middle ground, laid out the way the paper's token figure is. */
-.note { border: 1.5px solid var(--side); border-radius: 12px; overflow: hidden; margin: 10px 0; background: var(--sidebg); }
-.note > header { background: var(--side); color: #fff; padding: 8px 12px; font-weight: 700; font-size: 14.5px; display: flex; justify-content: space-between; gap: 8px; }
-.note > header span { font-weight: 500; font-size: 12px; opacity: .85; }
+.lead { margin: 0 0 10px; font-size: 13.5px; }
+/* THE USE CASE a card belongs to: a colour band on top and a small tag (colours in starters/cases.js). */
+.card.case { border-left: 3px solid var(--case, var(--line)); }
+.casetag { display: flex; align-items: center; gap: 6px; max-width: 100%; font-size: 11.5px; font-weight: 600; color: var(--soft); margin: 0 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.casetag:empty { display: none; }
+.casetag::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--case); }
+/* The room line above the send button: where this side's data will go. */
+.where { display: flex; gap: 9px; align-items: flex-start; background: var(--hover); border-radius: 10px; padding: 8px 10px; font-size: 13.5px; margin: 2px 0 10px; }
+.where .dot { margin-top: 6px; flex: none; }
+/* The button the one-page view points at: "your turn". */
+.nudge { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--side); animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 50% { box-shadow: 0 0 0 3px #fff, 0 0 0 9px color-mix(in srgb, var(--side) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .nudge { animation: none; } }
+/* A note from the middle ground, laid out the way the paper's token figure is. Its colour band says which use case it
+   belongs to (starters/cases.js); an older one folds to its header. */
+.note { border: 1px solid var(--line); border-left: 3px solid var(--case, var(--side)); border-radius: 12px; overflow: hidden; margin: 10px 0; background: #fff; }
+.note > header { background: #fff; border-bottom: 1px solid #f0eee9; padding: 9px 12px 8px; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: baseline; cursor: pointer; }
+.note > header i.case { grid-column: 1 / -1; font-style: normal; font-size: 11.5px; font-weight: 400; color: var(--soft); margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note > header i.case::before { content: '●  '; color: var(--case, var(--side)); }
+.note > header .t { font-weight: 600; font-size: 13px; color: var(--ink); }
+.note > header span:last-child { font-size: 11.5px; color: var(--soft); white-space: nowrap; }
+.note.old > :not(header), .in-try .note.old > .only-try { display: none !important; }
+.note.old > header::after { content: 'older · press to open'; grid-column: 1 / -1; font-size: 11px; color: var(--faint); }
+.tok [data-showfake] { font-size: 12px; font-weight: 500; color: var(--soft); text-decoration: none; margin-top: 6px; }
+.tok [data-showfake]::after { content: ' ›'; }
+.note [data-more] { margin: 2px 12px 10px; font-size: 12px; font-weight: 500; text-decoration: none; color: var(--soft); }
+.note [data-more]::after { content: ' ›'; }
+.note [data-more]:hover { color: var(--ink); }
+.in-try .note .more { display: none; }
+.in-try .note.all .more { display: block; }
 .note section { padding: 7px 12px 2px; }
-.note h3 { margin: 0 0 3px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
-.note h3 code { text-transform: none; letter-spacing: 0; font-size: 11px; color: #8a8f96; margin-left: 4px; }
+.note h3 { margin: 0 0 4px; font-size: 11.5px; font-weight: 500; color: var(--soft); }
+.note h3 code { text-transform: none; letter-spacing: 0; font-size: 10.5px; color: #8a8f96; margin-left: 4px; }
 .note ul { margin: 0 0 4px; padding: 0; list-style: none; }
-.note li { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 2px 0; border-bottom: 1px dashed #d5d9de; }
+.note li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13.5px; padding: 4px 0; border-bottom: 1px solid #f1efea; }
 .note li:last-child { border-bottom: 0; }
-.note li b { white-space: nowrap; }
-.note .yes { color: var(--ok); } .note .no { color: var(--no); } .note .np { color: var(--warn); }
+.note li b { white-space: nowrap; font-weight: 500; }
+.note li b.yes, .note li b.no, .note li b.np { font-size: 11.5px; padding: 1px 8px; border-radius: 99px; }
+.note .yes { color: var(--ok); background: var(--okbg); } .note .no { color: var(--no); background: var(--nobg); } .note .np { color: var(--warn); background: var(--warnbg); }
+.note section.out p { background: var(--hover); border-radius: 9px; padding: 7px 10px; margin-bottom: 4px; }
 .note p { margin: 0 0 6px; font-size: 13.5px; }
 .note footer { background: #fff; border-top: 1px solid var(--line); padding: 8px 12px; font-size: 12.5px; }
 .note footer .row { margin-top: 6px; }
 .note pre { margin: 6px 0 0; max-height: 220px; overflow: auto; background: #f7f7f8; border-radius: 6px; padding: 8px; font-size: 11.5px; white-space: pre-wrap; word-break: break-all; }
-.dir { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 7px; }
+.dir { border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; margin-bottom: 7px; }
 .dir b { font-size: 14px; } .dir .small { margin: 1px 0 5px; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #b8bec6; }
-.dot.on { background: #2f9e5b; }
+.dot.on { background: #2f9e5b; } .dot.wait { background: #d79b1e; }
 table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 table.t th, table.t td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
+table.t tr:last-child td { border-bottom: 0; }
+table.t th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
 [hidden] { display: none !important; }
-/* The vault: stamped papers a side holds. */
-.paper { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+/* The vault: certificate tokens a side holds. */
+.paper { border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; margin-bottom: 8px; }
 .paper .mono { margin: 2px 0 4px; }
-.badge.bad { background: var(--nobg); color: var(--no); }
 button.link { background: none; border: 0; color: var(--side); padding: 2px 0; font-weight: 600; font-size: 13px; text-decoration: underline; }
 details summary { cursor: pointer; color: var(--side); font-weight: 600; margin: 4px 0; }
-.issuer { --side:#7a4a0f; --sidebg:#fbf3e6; }
-.fake { border: 1px dashed #c9a46a; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+.fake { border: 1px dashed #d4b48a; border-radius: 11px; padding: 8px 10px; margin-bottom: 8px; }
 .fake b { display: block; font-size: 14px; }
 .paper .badge, label.f .badge { white-space: normal; }
+/* Mock issuers: one card per certificate token this use case uses. */
+.tok { border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; margin-bottom: 9px; }
+.tok .who { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--soft); }
+.tok .who b { color: var(--side); font-size: 13.5px; }
+.tok .what { font-size: 13px; margin: 2px 0 5px; }
+.tok .row { flex-wrap: nowrap; margin-top: 6px; }
+.tok .row select, .tok .row input { flex: 1; min-width: 0; font-size: 13px; padding: 6px 8px; }
+.tok .row button { flex: none; padding: 6px 11px; font-size: 13px; }
+/* The middle ground's live view. */
+.hold { display: flex; gap: 11px; align-items: center; border-radius: 13px; padding: 10px 12px; background: var(--warnbg); font-size: 13px; }
+.hold.empty-room { background: var(--okbg); }
+.hold .lock { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 15px; color: var(--ok); font-weight: 700; }
+.hold b { font-size: 15px; display: block; }
+.groom { border: 1px solid var(--line); border-left: 3px solid var(--case, var(--line)); border-radius: 13px; padding: 8px 11px 9px; margin-top: 9px; background: #fff; }
+.groom i.case { display: block; font-style: normal; font-size: 11px; font-weight: 600; color: var(--soft); }
+.groom i.case::before { content: '●  '; color: var(--case); }
+.groom b { display: block; font-size: 13px; line-height: 1.35; }
+.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 6px; }
+.slot { border-radius: 10px; padding: 7px 9px; font-size: 12.5px; line-height: 1.3; font-weight: 600; }
+.slot.in { background: var(--okbg); color: var(--ok); }
+.slot.in::before { content: '🔒 '; font-size: 11px; }
+.slot.wait { border: 1.5px dashed #d8c48f; color: var(--warn); background: #fffdf5; }
+.slot.sign { background: #eef0ff; color: #4338ca; }
+.log { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.log li { display: flex; gap: 10px; padding: 5px 0 5px 9px; border-bottom: 1px solid var(--line); border-left: 2px solid var(--case, transparent); margin-bottom: 2px; }
+.log li:last-child { border-bottom: 0; }
+.log time { color: var(--faint); flex: none; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.stats div { background: var(--hover); border-radius: 10px; padding: 7px 10px; font-size: 12.5px; color: var(--soft); }
+.stats b { display: block; font-size: 20px; color: var(--ink); }
+
+/* ON THE ONE-PAGE VIEW (try/index.html) the use case is picked in the bar above the columns, and each column's header
+   there says what the column is and what to do. Each page then shows its data and its actions only. Opened alone, a
+   page shows everything. */
+.in-try body { background: #f6f5f1; font-size: 13px; line-height: 1.45; }
+.in-try .card h2 { margin-bottom: 6px; }
+.in-try label.f { margin-bottom: 7px; }
+.in-try label.f > span { font-size: 11.5px; margin-bottom: 2px; }
+.in-try input[type=text], .in-try textarea, .in-try select { font-size: 13px; padding: 5px 9px; }
+.in-try button.big { font-size: 13.5px; padding: 9px; }
+.in-try .where, .in-try .lead, .in-try .status, .in-try .empty { font-size: 12.5px; }
+.in-try .badge { font-size: 10.5px; padding: 1px 7px; font-weight: 500; }
+.in-try .note li, .in-try .note p { font-size: 12.5px; }
+.in-try .note h3 code, .in-try .note footer code { display: none; }
+.in-try .hold b { font-size: 14px; }
+.in-try .stats b { font-size: 16px; }
+.in-try .stats div { font-size: 11.5px; padding: 6px 9px; }
+.in-try .log { font-size: 12px; }
+.in-try #vault, .in-try #review:has(.builtin) { display: none; }
+.in-try main { max-width: none; padding: 2px 0 28px; }
+.in-try .card { margin: 10px; border: 0; border-radius: 16px; padding: 12px 13px; box-shadow: 0 1px 2px rgba(20,20,20,.05), 0 2px 10px rgba(20,20,20,.03); }
+.in-try .card h2 { font-size: 11px; }
+.in-try input[type=text], .in-try textarea, .in-try select { background: #fbfaf8; border-color: #ebe8e2; border-radius: 10px; }
+.in-try button.big { border-radius: 11px; box-shadow: none; }
+.in-try button:not(.plain):not(.link):not(.big) { background: #fff; color: var(--side); border-color: color-mix(in srgb, var(--side) 35%, #fff); }
+.in-try .card h2 { color: var(--soft); opacity: 1; }
+.in-try .bar, .in-try #rules, .in-try .extra, .in-try #reset, .in-try #listBox, .in-try #addList, .in-try #sendList, .in-try #clearList { display: none !important; }
+.in-try .usecase:has(#sidePick[hidden]) { display: none; }
+.in-try b, .in-try strong { font-weight: 600; }
+.in-try button { font-weight: 500; }
+.in-try .card { box-shadow: none; border: 1px solid #ecebe6; }
+.in-try .card h2 { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; color: #4a4f57; }
+.in-try .card h2 .count { font-weight: 400; }
+.in-try .casetag { font-weight: 400; font-size: 11.5px; }
+.in-try .tok .who b { color: var(--ink); font-weight: 600; font-size: 13px; }
+.in-try .tok .who { font-size: 12px; }
+.in-try .room b, .in-try .dir b, .in-try .fake b { font-size: 13px; font-weight: 600; }
+.in-try .hold b { font-weight: 600; }
+.in-try .slot { font-weight: 500; }
+.in-try .groom i.case { font-weight: 400; }
+.in-try .groom b { font-weight: 600; }
+.in-try .stats b { font-weight: 600; }
+.in-try table.t th { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+.in-try .note { border-radius: 12px; }
+.in-try .note h3 { font-size: 11.5px; }
+.only-try { display: none !important; }
+.in-try .only-try { display: block !important; }
+.in-try .only-alone { display: none !important; }

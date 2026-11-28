@@ -6,8 +6,8 @@ authors:
   - given-names: Tony
     family-names: Mathew
 type: software
-version: "0.1.0"
-date-released: "2026-11-22"
+version: "0.2.0"
+date-released: "2026-11-28"
 license: Apache-2.0
 url: "https://tonymcodes.github.io/Agent-Middleground-Protocol/paper/"
 repository-code: "https://github.com/tonymcodes/Agent-Middleground-Protocol"

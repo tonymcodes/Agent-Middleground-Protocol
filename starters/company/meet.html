@@ -11,21 +11,26 @@
   <div class="bar"><h1 id="who">Business agent</h1><p>The company’s side. Sample code: <a href="company.js">starters/company</a>. It joins a middle ground once and opens rooms there.</p></div>
   <div class="card extra" id="ground"><h2>The middle ground this agent uses</h2><p class="empty">Looking…</p></div>
   <div class="card extra"><h2>Use case</h2><div class="chips" id="rules"></div><p class="small muted" id="ruleNote" style="margin:8px 0 0"></p></div>
-  <div class="card">
-    <h2>What our agent will bring</h2>
-    <label class="f"><span>Business name, as joined at the middle ground</span><input type="text" id="name"></label>
+  <div class="card case">
+    <div class="casetag" data-case></div>
+    <h2 id="dataHead">What our agent brings</h2>
+    <label class="f extra"><span>Business name, as joined at the middle ground</span><input type="text" id="name"></label>
     <p class="small muted extra" style="margin:0 0 10px">Public values may appear in the person’s confirmation token. Private values are seen in the room only, and never leave it.</p>
     <div id="sheetBox" hidden>
-      <label class="f"><span>Our own rule sheet, as plain data (core/sheet.js). The middle ground runs it with no change of its own.</span><textarea class="mono" id="sheetText" style="min-height:260px"></textarea></label>
+      <label class="f"><span>Our own rule sheet, as plain data. The middle ground runs it unchanged.</span><textarea class="mono" id="sheetText" style="min-height:220px"></textarea></label>
       <div class="small" id="sheetNote" style="margin:-4px 0 10px"></div>
     </div>
     <div id="form"></div>
-    <div class="row" style="margin-bottom:10px"><button class="plain" id="reset">Reset the sample data and tokens</button></div>
+    <div class="row"><button class="plain" id="reset">Reset the sample data and tokens</button></div>
+  </div>
+  <div class="card case" id="sendCard">
+    <h2>Send to the middle ground</h2>
+    <div class="where" id="where"><span class="dot"></span><span>Looking…</span></div>
     <button class="big" id="open">Open a room with this data</button>
+    <div id="rooms" style="margin-top:8px"></div>
     <div id="state"></div>
   </div>
-  <div class="card" id="notesCard"><h2>Confirmation tokens this agent holds</h2><div id="notes"><p class="empty">None yet. One arrives when both sides have met.</p></div></div>
-  <div class="card"><h2>Rooms</h2><div id="rooms"><p class="empty">Looking…</p></div></div>
+  <div class="card" id="notesCard"><h2>Confirmation tokens received</h2><div id="notes"><p class="empty">None yet. One arrives when both sides have met.</p></div></div>
   <div class="card extra" id="vault"></div>
 </main>
 <script src="../../core/code.js"></script>
@@ -37,6 +42,7 @@
 <script src="../../core/sheet.js"></script>
 <script src="../samples.js"></script>
 <script src="company.js"></script>
+<script src="../cases.js"></script>
 <script src="../meet-ui.js"></script>
 <script>
 (async () => {
@@ -100,6 +106,7 @@
     if (!fromParent) tellOthers(r);
     $('rules').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === r));
     const s = sheet();
+    MG.markCase(document.documentElement, r); document.querySelectorAll('[data-case]').forEach(e => e.textContent = (s.title.startsWith(s.field) ? s.title : s.field + ' · ' + s.title));
     $('ruleNote').innerHTML = `${esc(s.title)} · ${s.kind === 'pool' ? 'a pool room: one office, many people' : 'a pair room: one person, one business'} · rule sheet <span class="mono">${esc(s.fingerprint)}</span>`;
     $('name').value = names[r];
     $('open').hidden = !(s.openedBy || []).includes('business');
@@ -113,12 +120,19 @@
     $('who').textContent = 'Business agent · ' + names[rule];
     MG.ui.form($('form'), defs(), values[rule], 'business', (k, v) => MG.ui.proofBadge(vaultPapers.filter(p => p.heldBy === names[rule]), checks.filter((c, n) => vaultPapers[n] && vaultPapers[n].heldBy === names[rule]), k, v));
     const mineHere = mine.filter(m => m.rule === rule);
-    $('rooms').innerHTML = (mineHere.map(m => `<div class="room"><b>Our room ${esc(m.room)}</b><div class="small muted">${esc(m.state)}</div>${m.pool ? '<button class="plain" data-collect="' + esc(m.room) + '">Collect the counts now</button>' : ''}</div>`).join('')
-      + others.map(x => `<div class="room"><b>${esc(x.openedBy)}</b><div class="small muted">Waiting for a business · room ${esc(x.room)}</div><button class="plain" data-join="${esc(x.room)}">Bring our data into this room</button></div>`).join(''))
-      || '<p class="empty">No rooms yet. Open one above.</p>';
+    $('dataHead').textContent = names[rule] + '’s data';
+    // WHERE OUR DATA IS, in one line above the button: in our own room, or not sent yet.
+    const last = mineHere[mineHere.length - 1];
+    $('where').innerHTML = last ? `<span class="dot ${last.pool ? 'on' : 'wait'}"></span><span>Our data is in room ${esc(last.room)} · ${esc(last.state.toLowerCase())}.${mineHere.length > 1 ? ' (' + mineHere.length + ' rooms open)' : ''}</span>`
+      : others.length ? `<span class="dot on"></span><span>${others.map(x => '<b>' + esc(x.openedBy) + '</b>').join(', ')} opened a room and waits for a business.</span>`
+      : `<span class="dot"></span><span>Not sent yet. Opening a room puts our data in the middle ground, where it waits for a person.</span>`;
+    $('rooms').innerHTML = mineHere.filter(m => m.pool).map(m => `<button class="plain" data-collect="${esc(m.room)}" style="width:100%;margin-bottom:6px">Collect the counts for room ${esc(m.room)} now</button>`).join('')
+      + others.map((x, n) => `<button class="plain"${n ? '' : ' id="join"'} data-join="${esc(x.room)}" style="width:100%;margin-bottom:6px">Bring our data into ${esc(x.openedBy)}’s room</button>`).join('');
     $('rooms').querySelectorAll('[data-join]').forEach(b => b.onclick = () => joinRoom(b.dataset.join));
     $('rooms').querySelectorAll('[data-collect]').forEach(b => b.onclick = () => collect(b.dataset.collect));
     $('open').disabled = busy;
+    $('open').classList.toggle('plain', mineHere.length > 0);
+    $('open').textContent = mineHere.length ? 'Open another room with this data' : 'Open a room with this data';
   }
   // PAPERS BACK. When the person agreed, our note names their agent's key. As an issuer, we can sign a paper for them
   // (an offer letter, a voucher, an invitation) and send it through the middle ground.
@@ -135,7 +149,7 @@
     const el = MG.ui.note(r.note, trust), old = r.note.counts && $('notes').querySelector('[data-room="' + r.note.room + '"]');
     el.dataset.room = r.note.room;
     if (r.note.replyTo && sample().issues) { const b = document.createElement('button'); b.className = 'plain'; b.style.margin = '0 12px 12px'; b.textContent = 'Sign and send “' + sample().issues.type + '” to this person'; b.onclick = () => { b.disabled = true; sendBack(r.note); }; el.append(b); }
-    if (old) old.replaceWith(el); else { $('notes').prepend(el); scrollTo({ top: $('notesCard').offsetTop - 8, behavior: 'smooth' }); }
+    if (old) old.replaceWith(el); else { $('notes').querySelectorAll('.note').forEach(x => x.classList.add('old')); $('notes').prepend(el); scrollTo({ top: $('notesCard').offsetTop - 8, behavior: 'smooth' }); }
     $('state').innerHTML = '<div class="status good">A confirmation token arrived from the middle ground. The data in the room was wiped.</div>';
   }
   async function collect(room) {
@@ -160,17 +174,28 @@
       if (rule === 'brought') readSheet();
       const o = rule === 'brought' && !own ? { error: 'Our rule sheet does not pass the checks yet. See the note under it.' } : await co.meetOpen(rule === 'brought' ? { sheet: own } : sheet(), { ...values[rule] }, papers());
       if (o.error) show(o);
-      else { mine.push({ room: o.room, rule, pool: sheet().kind === 'pool', state: sheet().kind === 'pool' ? 'Open for people · 0 counted' : 'Waiting for a person' }); $('state').innerHTML = `<div class="status wait">Room ${esc(o.room)} opened. Our data waits there, in memory only, for the other side.</div>`; }
+      else { mine.push({ room: o.room, since: Date.now(), rule, pool: sheet().kind === 'pool', state: sheet().kind === 'pool' ? 'Open for people · 0 counted' : 'Waiting for a person' }); $('state').innerHTML = `<div class="status wait">Room ${esc(o.room)} opened. Our data waits there, in memory only, for the other side.</div>`; }
     }
     busy = false; refresh();
   };
   $('sheetText').oninput = () => { readSheet(); $('form').dataset.sig = ''; draw(); };
   $('name').onchange = () => { names[rule] = $('name').value.trim() || sample().name; announce(); showVault(); };
   $('reset').onclick = async () => { values[rule] = { ...sample().data }; $('form').dataset.sig = ''; await ensureSamplePapers(true); draw(); };
-  async function refresh() {
+  // ONE CHECK AT A TIME. Two overlapping checks could both try to collect the same token, and the middle ground would
+  // refuse the second. A check asked for while one runs waits, and then runs once.
+  var checking = null, checkAgain = false;
+  function refresh() {
+    if (checking) { checkAgain = true; return checking; }
+    checking = check().finally(() => { checking = null; if (checkAgain) { checkAgain = false; refresh(); } });
+    return checking;
+  }
+  async function check() {
+    // A room opened after this status was asked for is not in it yet; it is checked on the next refresh, not taken as closed.
+    const asked = Date.now();
     const st = await call('status').catch(() => null), list = await call('rooms', { rule }).catch(() => null);
     others = ((list && list.rooms) || []).filter(x => x.waitingFor === 'business');
     for (const m of mine) {
+      if (m.since > asked) continue;
       const now = st && st.meetings.find(x => x.room === m.room);
       if (!now) { m.state = 'Closed'; continue; }
       m.state = m.pool ? 'Open for people · ' + now.state : now.state.startsWith('met') ? 'Met. Collecting our confirmation token…' : 'Waiting for a person';

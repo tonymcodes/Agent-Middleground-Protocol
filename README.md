@@ -33,15 +33,18 @@ Open **http://localhost:8787/try/**. Four columns, each its own page talking ove
 the mock issuers, a personal agent, the middle ground, and a business agent. Every column finds
 the middle ground on your computer by itself.
 
-1. Pick a use case in the bar above the columns. All four columns follow.
+1. Pick a use case from the tabs at the top. All four columns follow, and the panel under the tab says
+   what the use case is and shows the step to do now, with a button for it. Or press the buttons
+   on each column yourself, as below.
 2. On the business side, press **Open a room with this data**.
 3. On the person's side, tick **I approve sending this** (it stands in for a fingerprint) and press
    **Send with my approval**. Either side may go first: the first waits in the middle ground.
 4. Read the confirmation token each side gets back. Press **Check the signature** on either one.
 
-Then try: a fake token from the mock issuers (six kinds, each caught with its reason); the real
-fingerprint of your laptop or phone (choose it on the person's side: a passkey); a pool room with
-**Add 30 sample people**; and **Brought sheet**, where the business brings a rule sheet of its own.
+Then try: a fake token from the mock issuers (**Send a fake instead**, six kinds, each caught with
+its reason); the real fingerprint of your laptop or phone (choose it on the person's side: a
+passkey); a pool room with **Add 30 sample people**; and **Brought sheet**, where the business
+brings a rule sheet of its own.
 
 `npm test` runs the checks: every use case, every kind of fake, every limit, and the server itself.
 
@@ -165,7 +168,8 @@ after a meeting (an offer letter); confirmation tokens anyone can check, and car
 text ([`core/TOKENS.md`](core/TOKENS.md)); and the middle ground's proof of the code it runs: its
 files, fingerprints, a stamped statement, a public deploy and an audit.
 
-This is the first version. More functions and use cases come in later versions, from what people
+Version 0.2.0 makes the one-page view easier to follow: use-case tabs, a short guide with the step
+to do now, and calmer cards. More functions and use cases come in later versions, from what people
 ask for and contribute: open an issue or a discussion.
 
 ## What is in this repo
@@ -190,8 +194,8 @@ finished product: everything is held in memory, the real fingerprint works throu
 The code is under the [Apache License 2.0](LICENSE): anyone may use it, change it, and build open,
 closed or commercial versions, keeping the copyright and the [NOTICE](NOTICE) that credit the
 original work. The paper in [`paper/`](paper/) is under [CC BY 4.0](paper/LICENSE): share and
-adapt it freely, with credit to Tony Mathew. The Nunito font in `paper/fonts/` is under the SIL
-Open Font License. To cite this work, see [CITATION.cff](CITATION.cff).
+adapt it freely, with credit to Tony Mathew. The Nunito font in `paper/fonts/` and the Inter font in
+`try/fonts/` are under the SIL Open Font License. To cite this work, see [CITATION.cff](CITATION.cff).
 
 ## Author
 
